@@ -16,7 +16,9 @@ class Resource:
         restore_penalty (int): each time an item is gathered from the resource, it'll cost more to get the next.
     """
 
-    def __init__(self, char, color, item=None, quantity=1, hardness=1, health=100, walkable=False):
+    def __init__(
+        self, char, color, item=None, quantity=1, hardness=1, health=100, walkable=False
+    ):
         self.char = char
         self.color = color
         self.quantity = quantity
@@ -51,13 +53,20 @@ class Item:
 
 
 stone_flint = Item("*", "gray", "A flint stone")
-stone_chert = Item("*", colors.steelblue, "A gray chert rock")
-stone_jasper = Item("*", colors.darksalmon, "A red jasper rock")
-stone_chalcedony = Item("*", colors.skyblue, "A sky-blue chalcedony rock")
-stone_quartz = Item("*", colors.beige, "A solid quartz rock")
-stone_obsidian = Item("*", colors.night, "A obsidian rock")
-stones = [stone_flint, stone_chert, stone_jasper, stone_chalcedony, stone_quartz, stone_obsidian]
+stone_chert = Item("*", colors.STONE_CHERT, "A gray chert rock")
+stone_jasper = Item("*", colors.STONE_JASPER, "A red jasper rock")
+stone_chalcedony = Item("*", colors.STONE_CHALCEDONY, "A sky-blue chalcedony rock")
+stone_quartz = Item("*", colors.STONE_QUARTZ, "A solid quartz rock")
+stone_obsidian = Item("*", colors.STONE_OBSIDIAN, "A obsidian rock")
+stones = [
+    stone_flint,
+    stone_chert,
+    stone_jasper,
+    stone_chalcedony,
+    stone_quartz,
+    stone_obsidian,
+]
 
-wood_log = Item("w", colors.woody_brown, "A wood log")
+wood_log = Item("w", colors.WOODY_BROWN, "A wood log")
 
 # Resource(item.char, item.color, item=item, quantity=random.randint(0, 10))

@@ -2,8 +2,15 @@ from goldminer.geom import Rect
 
 
 class Camera:
-    def __init__(self, width, height, map_width=None, map_height=None,
-                 offset_x=0, offset_y=0):
+    def __init__(
+        self,
+        width: int,
+        height: int,
+        map_width: int,
+        map_height: int,
+        offset_x: int = 0,
+        offset_y: int = 0,
+    ):
 
         if map_width is None:
             map_width = width

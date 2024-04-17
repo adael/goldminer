@@ -1,5 +1,5 @@
 from enum import Enum
-from bearlibterminal import terminal
+from bearlibterminal import terminal  # type: ignore
 
 
 def key_to_action(key):
@@ -60,7 +60,12 @@ class GamePadAction:
         self.is_d = self.action == GamePad.d
         self.is_lb = self.action == GamePad.lb
         self.is_rb = self.action == GamePad.rb
-        self.is_movement = self.action in (GamePad.up, GamePad.down, GamePad.left, GamePad.right)
+        self.is_movement = self.action in (
+            GamePad.up,
+            GamePad.down,
+            GamePad.left,
+            GamePad.right,
+        )
 
     @property
     def movement(self):

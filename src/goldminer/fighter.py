@@ -1,14 +1,15 @@
 import random
 from goldminer import texts
-from goldminer.stat import Stat
+from goldminer import stats
+
 
 class Fighter:
     def __init__(self, owner):
         self.owner = owner
-        self.hp = Stat("Health:", 10)
-        self.water = Stat("Hydration:", 10)
-        self.food = Stat("Feeding:", 10)
-        self.fatigue = Stat("Fatigue:", 10)
+        self.hp = stats.HealthStat(10)
+        self.water = stats.HydrationStat(10)
+        self.food = stats.FeedingStat(10)
+        self.fatigue = stats.FatigueStat(10)
         self.damage = 1
 
         self.last_complain = random.randint(0, 25)
@@ -44,7 +45,7 @@ class Fighter:
 
     def restore(self, amount=1):
         self.fatigue.value += amount / 10
-        if self.fatigue.value > .25 and random.random() <= 0.01 + self.fatigue.value:
+        if self.fatigue.value > 0.25 and random.random() <= 0.01 + self.fatigue.value:
             self.owner.resting = False
             self.owner.thinks(texts.im_wake_up)
 
@@ -52,5 +53,3 @@ class Fighter:
         if other.defense < self.damage:
             other.take_damage(self.damage)
         self.waste()
-
-

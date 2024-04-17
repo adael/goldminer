@@ -1,0 +1,4 @@
+#!/usr/bin/env sh
+
+cd $(dirname "${BASH_SOURCE[0]}")
+/usr/bin/env python src/main.py

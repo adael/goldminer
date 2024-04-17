@@ -1,38 +1,45 @@
+"""Draw functions for the game."""
+
+from typing import List, Tuple
 from math import ceil
-from bearlibterminal import terminal
+from bearlibterminal import terminal  # type: ignore
 from goldminer import settings, texts, colors
 from goldminer.actor import Actor
 from goldminer.inventory import Inventory
 from goldminer.history import History
 from goldminer.geom import Rect
 from goldminer.items import Item
-from goldminer.worldmap import Tile
+from goldminer.tiles import Tile
 from goldminer.util import chunks
+from goldminer.camera import Camera
+from goldminer.colors import ColorPalette
 
 
 class Border:
-    def __init__(self, top, bottom, left, right, topLeft, topRight, bottomLeft, bottomRight):
+    def __init__(
+        self, top, bottom, left, right, top_left, top_right, bottom_left, bottom_right
+    ):
         self.top = top
         self.bottom = bottom
         self.left = left
         self.right = right
-        self.topLeft = topLeft
-        self.topRight = topRight
-        self.bottomLeft = bottomLeft
-        self.bottomRight = bottomRight
+        self.top_left = top_left
+        self.top_right = top_right
+        self.bottom_left = bottom_left
+        self.bottom_right = bottom_right
 
 
-color_stack = []
+color_stack: List[Tuple] = []
 
 double_border = Border(
     top=0x2550,
     bottom=0x2550,
     left=0x2551,
     right=0x2551,
-    topLeft=0x2554,
-    topRight=0x2557,
-    bottomLeft=0x255A,
-    bottomRight=0x255D
+    top_left=0x2554,
+    top_right=0x2557,
+    bottom_left=0x255A,
+    bottom_right=0x255D,
 )
 
 single_border = Border(
@@ -40,32 +47,23 @@ single_border = Border(
     bottom=0x2500,
     left=0x2502,
     right=0x2502,
-    topLeft=0x250C,
-    topRight=0x2510,
-    bottomLeft=0x2514,
-    bottomRight=0x2518
+    top_left=0x250C,
+    top_right=0x2510,
+    bottom_left=0x2514,
+    bottom_right=0x2518,
 )
 
 
-
 def push_colors():
-    color_stack.append((terminal.state(terminal.TK_COLOR), terminal.state(terminal.TK_BKCOLOR)))
+    color_stack.append(
+        (terminal.state(terminal.TK_COLOR), terminal.state(terminal.TK_BKCOLOR))
+    )
 
 
 def pop_colors():
     (fg, bg) = color_stack.pop()
     terminal.color(fg)
     terminal.bkcolor(bg)
-
-
-def color_for_value(value, colors=None):
-    if not colors:
-        colors = ["dark red", "red", "orange", "yellow", "dark green", "green"]
-
-    ncolors = len(colors) - 1
-    percent = round(value * ncolors / 100, 0)
-    index = int(min(ncolors, max(0, percent)))
-    return colors[index]
 
 
 def draw_double_line(x, y, width):
@@ -77,14 +75,14 @@ def draw_line(x, y, width, code="[U+2500]"):
 
 
 def draw_progress_label(x, y, label, value, max_value, color):
-    label += " [color={}]{}[color=white]/{}".format(color, value, max_value)
+    label += f" [color={color}]{value}[color=white]/{max_value}"
     terminal.print_(x, y, label)
 
 
 def draw_progress(x, y, width, percent, color, bkcolor="dark gray"):
     fill_width = int(percent * width / 100)
-    terminal.print_(x, y, "[bkcolor={}]".format(bkcolor) + (" " * width))
-    terminal.print_(x, y, "[bkcolor={}]".format(color) + (" " * fill_width))
+    terminal.print_(x, y, f"[bkcolor={bkcolor}]" + (" " * width))
+    terminal.print_(x, y, f"[bkcolor={color}]" + (" " * fill_width))
 
 
 def draw_rect(rect_, border=double_border):
@@ -100,17 +98,17 @@ def draw_box(x1, y1, x2, y2, border=double_border):
         terminal.put(x1, cy, border.left)
         terminal.put(x2, cy, border.right)
 
-    terminal.put(x1, y1, border.topLeft)
-    terminal.put(x2, y1, border.topRight)
-    terminal.put(x2, y2, border.bottomRight)
-    terminal.put(x1, y2, border.bottomLeft)
+    terminal.put(x1, y1, border.top_left)
+    terminal.put(x2, y1, border.top_right)
+    terminal.put(x2, y2, border.bottom_right)
+    terminal.put(x1, y2, border.bottom_left)
 
 
 def draw_corners(x1, y1, x2, y2, border=single_border):
-    terminal.put(x1, y1, border.topLeft)
-    terminal.put(x2, y1, border.topRight)
-    terminal.put(x2, y2, border.bottomRight)
-    terminal.put(x1, y2, border.bottomLeft)
+    terminal.put(x1, y1, border.top_left)
+    terminal.put(x2, y1, border.top_right)
+    terminal.put(x2, y2, border.bottom_right)
+    terminal.put(x1, y2, border.bottom_left)
 
 
 def draw_window(rect_, caption, color="white", bkcolor="black"):
@@ -126,19 +124,19 @@ def draw_window(rect_, caption, color="white", bkcolor="black"):
 
 def draw_select_box(control, x, y):
     padding_left = 2
-    w, h = calculate_select_box_dimension(control)
+    w, _ = calculate_select_box_dimension(control)
     w += padding_left
 
     index = 0
     py = 0
     for item in control.items:
-        color = colors.white
+        color = colors.ACTIVE_COLOR
         if item.active and control.item_focused_index == index:
-            color = colors.yellow
+            color = colors.FOCUSED_COLOR
         elif not item.active:
-            color = colors.gray
+            color = colors.INACTIVE_COLOR
 
-        box = "[bbox={}]".format(w - padding_left)
+        box = f"[bbox={w - padding_left}]"
         (_, height) = terminal.measure(box + item.label)
         terminal.color(color)
         terminal.print_(x + 2, y + py, box + item.label)
@@ -157,7 +155,7 @@ def calculate_select_box_dimension(ctrl):
         w = max(len(item.label), w)
 
     for item in ctrl.items:
-        box = "[bbox={}]".format(w)
+        box = f"[bbox={w}]"
         (_, m) = terminal.measure(box + item.label)
         h = max(m, h)
 
@@ -166,8 +164,8 @@ def calculate_select_box_dimension(ctrl):
 
 # GenerateWorldState
 def draw_generate_world():
-    terminal.color(colors.black)
-    terminal.bkcolor(colors.white_ice)
+    terminal.color(colors.BACKGROUND_COLOR)
+    terminal.bkcolor(colors.FOREGROUND_COLOR)
     terminal.clear()
 
     terminal.print_(10, 10, "Generating world...")
@@ -175,12 +173,13 @@ def draw_generate_world():
 
 # PlayingState
 
+
 def draw_game_layout():
-    terminal.color(colors.beige)
-    draw_rect(settings.screen_rect)
-    draw_rect(settings.map_window_rect)
-    draw_rect(settings.gui_rect)
-    draw_rect(settings.status_rect)
+    terminal.color(colors.LAYOUT_BORDER_COLOR)
+    draw_rect(settings.SCREEN_RECT)
+    draw_rect(settings.MAP_WINDOW_RECT)
+    draw_rect(settings.GUI_RECT)
+    draw_rect(settings.STATUS_RECT)
 
 
 def draw_world(world):
@@ -196,7 +195,7 @@ def draw_world(world):
 
 
 def draw_world_map(camera, world_map):
-    for x, y in settings.map_rect:
+    for x, y in settings.MAP_RECT:
         px, py = camera.camera_to_map(x, y)
         if world_map.inside_map(px, py):
             draw_tile(world_map.tile(px, py), x, y)
@@ -208,8 +207,8 @@ def draw_world_actors(camera, actors):
         draw_actor(actor, x, y)
 
 
-def draw_world_player(camera, player):
-    x, y = camera.map_to_camera(player.x, player.y)
+def draw_world_player(camera: Camera, player: Actor):
+    x, y = camera.map_to_camera(player.position.x, player.position.y)
     draw_player(player, x, y)
     if player.orientation:
         push_colors()
@@ -224,7 +223,7 @@ def draw_tile(tile: Tile, x, y):
     if not tile.explored:
         return
 
-    draw_char(x, y, tile.char, tile.color if tile.in_sight else colors.not_in_sight)
+    draw_char(x, y, tile.char, tile.color if tile.in_sight else colors.NOT_IN_SIGHT)
 
 
 def draw_actor(actor, x, y):
@@ -249,8 +248,8 @@ def draw_char(x, y, char, color):
 
 
 def draw_actor_stats(actor):
-    r = settings.gui_rect
-    terminal.color('azure')
+    r = settings.GUI_RECT
+    terminal.color("azure")
 
     draw_rect(r)
 
@@ -258,19 +257,25 @@ def draw_actor_stats(actor):
     y = r.top + 2
     width = r.width - 4
 
-    draw_gui_stat(actor.fighter.hp, x, y, width, settings.hp_colors)
+    draw_gui_stat(actor.fighter.hp, x, y, width, colors.HP_COLORS)
 
     y += 3
-    draw_gui_stat(actor.fighter.water, x, y, width, settings.water_colors)
+    draw_gui_stat(actor.fighter.water, x, y, width, colors.WATER_COLORS)
 
     y += 3
-    draw_gui_stat(actor.fighter.food, x, y, width, settings.food_colors)
+    draw_gui_stat(actor.fighter.food, x, y, width, colors.FOOD_COLORS)
 
     y += 3
-    draw_gui_stat(actor.fighter.fatigue, x, y, width, colors.get_bright_range(colors.brown))
+    draw_gui_stat(
+        actor.fighter.fatigue,
+        x,
+        y,
+        width,
+        colors.get_bright_range(colors.FATIGUE_COLOR),
+    )
 
     y += 3
-    terminal.print_(x, y, "Position: {}x{}".format(actor.x, actor.y))
+    terminal.print_(x, y, f"Position: {actor.x}x{actor.y}")
 
     y += 4
     terminal.color("#AA6939")
@@ -279,9 +284,11 @@ def draw_actor_stats(actor):
     draw_mini_inventory(actor.inventory, x, y + 3, width)
 
 
-def draw_gui_stat(stat, x, y, width, colors, bkcolor="dark gray"):
-    color = color_for_value(stat.percent, colors)
-    draw_progress_label(x, y, stat.label, int(round(stat.value, 0)), stat.max_value, color)
+def draw_gui_stat(stat, x, y, width, palette: ColorPalette, bkcolor="dark gray"):
+    color = palette.for_value(stat.percent)
+    draw_progress_label(
+        x, y, stat.label, int(round(stat.value, 0)), stat.max_value, color
+    )
     draw_progress(x, y + 1, width, stat.percent, color, bkcolor)
 
 
@@ -289,26 +296,27 @@ def draw_mini_inventory(inventory: Inventory, x: int, y: int, width: int):
     """
     It draws the in-game mini-inventory
     """
-    items = ["[color={}]{} [/color]".format(item.color, item.char) for item in inventory.items]
+    items = [f"[color={item.color}]{item.char} [/color]" for item in inventory.items]
 
     while len(items) < inventory.capacity:
         items.append("[color=#404040]- [/color]")
 
-    lines = chunks(items, ceil(width/2))
+    lines = chunks(items, ceil(width / 2))
 
     for line_items in lines:
-        terminal.print_(x, y, "[bbox={}]".format(width) + "".join(line_items))
+        terminal.print_(x, y, f"[bbox={width}]" + "".join(line_items))
         y += 1
 
 
 def draw_history(history: History):
-    r = settings.status_rect
+    r = settings.STATUS_RECT
     x, y = r.x + 1, r.bottom - 2
     color = "white"
     for msgtime, msg in reversed(history.messages):
         if y <= r.y:
             return
-        s = "{} [color={}][bbox={}]{}".format(msgtime.strftime("%H:%M:%S"), color, r.width, msg)
+        timefmt = msgtime.strftime("%H:%M:%S")
+        s = f"{timefmt} [color={color}][bbox={r.width}]{msg}"
         terminal.print_(x, y, s)
         (_, mh) = terminal.measure(s)
         y -= mh
@@ -336,17 +344,29 @@ def draw_menu_option_state(lst):
 
 
 def draw_inventory_window(inventory: Inventory, selected_index):
-    draw_window(settings.gui_rect, "Inventory window", colors.inventory_item_hover_bg, colors.inventory_bk_color)
+    draw_window(
+        settings.GUI_RECT,
+        "Inventory window",
+        colors.INVENTORY_ITEM_HOVER_BG,
+        colors.INVENTORY_BK_COLOR,
+    )
 
     if inventory.is_empty():
-        inner_width = settings.gui_rect.width - 2
+        inner_width = settings.GUI_RECT.width - 2
 
-        px = settings.gui_rect.x + 4
-        py = settings.gui_rect.y + 4
+        px = settings.GUI_RECT.x + 4
+        py = settings.GUI_RECT.y + 4
         msg = texts.pick(texts.inventory_is_empty)
 
-        terminal.print_(px, py, "[bbox={}][color={}]{}".format(inner_width, colors.teal, msg))
-        terminal.print_(px, py + 2, "[bbox={}][color={}]<< {}".format(inner_width, colors.white, texts.press_back))
+        terminal.print_(
+            px, py, f"[bbox={inner_width}][color={colors.INVENTORY_TEXT_COLOR}]{msg}"
+        )
+        py = py + 2
+        terminal.print_(
+            px,
+            py,
+            f"[bbox={inner_width}][color={colors.PRESS_BACK_COLOR}]<< {texts.press_back}",
+        )
     else:
         draw_inventory_state_items(inventory.items, selected_index)
 
@@ -355,9 +375,9 @@ def draw_inventory_window(inventory: Inventory, selected_index):
 
 # Inventory state
 def draw_inventory_state_items(items, selected_index):
-    line_x = settings.gui_rect.x + 1
-    line_y = settings.gui_rect.y + 3
-    line_w = settings.gui_rect.width - 3
+    line_x = settings.GUI_RECT.x + 1
+    line_y = settings.GUI_RECT.y + 3
+    line_w = settings.GUI_RECT.width - 3
     item_w = 2
     item_h = 3
 
@@ -367,19 +387,19 @@ def draw_inventory_state_items(items, selected_index):
         text_y = line_y + 1
 
         if index == selected_index:
-            item_bg = colors.inventory_item_hover_bg
-            item_fg = colors.inventory_item_hover_fg
+            item_bg = colors.INVENTORY_ITEM_HOVER_BG
+            item_fg = colors.INVENTORY_ITEM_HOVER_FG
         else:
-            item_bg = colors.inventory_bk_color
-            item_fg = colors.inventory_item_fg
+            item_bg = colors.INVENTORY_BK_COLOR
+            item_fg = colors.INVENTORY_ITEM_FG
 
-        label = "[bbox={}][color=white] {}[/color]".format(line_w, item.description)
+        label = f"[bbox={line_w}][color=white] {item.description}[/color]"
         _, mh = terminal.measure(label)
         cy = mh
 
         # draw icon
-        terminal.bkcolor(colors.inventory_bk_color)
-        terminal.color(colors.white)
+        terminal.bkcolor(colors.INVENTORY_BK_COLOR)
+        terminal.color(colors.INVENTORY_ICON_COLOR)
         draw_corners(line_x, line_y, line_x + item_w, line_y + item_w)
         terminal.color(item.color)
         terminal.put(line_x + 1, line_y + 1, item.char)
@@ -392,7 +412,7 @@ def draw_inventory_state_items(items, selected_index):
         terminal.print_(text_x, text_y, label)
 
         # restore background color
-        terminal.bkcolor(colors.black)
+        terminal.bkcolor(colors.BACKGROUND_COLOR)
 
         # calculations
         line_y += max(3, cy + 1)
@@ -400,8 +420,10 @@ def draw_inventory_state_items(items, selected_index):
 
 
 def draw_view_item_window(lst, item: Item):
-    rect = Rect.from_rect(settings.gui_rect)
-    draw_window(rect, item.description, colors.white, colors.inventory_bk_color)
-    terminal.bkcolor(colors.inventory_bk_color)
+    rect = Rect.from_rect(settings.GUI_RECT)
+    draw_window(
+        rect, item.description, colors.INVENTORY_BORDER_COLOR, colors.INVENTORY_BK_COLOR
+    )
+    terminal.bkcolor(colors.INVENTORY_BK_COLOR)
     draw_select_box(lst, rect.x + 1, rect.y + 3)
     terminal.refresh()

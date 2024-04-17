@@ -26,9 +26,11 @@ class History:
         verb = random.choice(verb) if isinstance(verb, list) else verb
         msg = random.choice(msg) if isinstance(msg, list) else msg
 
-        txt = "[color={}]{}[/color] ".format(who_color, who) + \
-              "[color={}]{}[/color]: ".format(verb_color, verb) + \
-              "[color={}]{}[/color]".format(msg_color, msg)
+        txt = (
+            "[color={}]{}[/color] ".format(who_color, who)
+            + "[color={}]{}[/color]: ".format(verb_color, verb)
+            + "[color={}]{}[/color]".format(msg_color, msg)
+        )
 
         self.insert(txt)
 

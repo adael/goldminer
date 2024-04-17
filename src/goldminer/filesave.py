@@ -6,13 +6,13 @@ filename = Path.home().joinpath(".goldminer.pkl")
 
 
 def save_world(world):
-    with open(filename, 'wb') as fout:
+    with open(filename, "wb") as fout:
         pickler = pickle.Pickler(fout, -1)
         pickler.dump(world)
 
 
 def load_world():
-    with open(filename, 'rb') as fin:
+    with open(filename, "rb") as fin:
         return pickle.load(fin)
 
 

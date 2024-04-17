@@ -1,29 +1,5 @@
 from goldminer import colors
-from goldminer.inventory import Inventory
-from goldminer.exceptions import OutOfBoundsException, TileBlockedException
-
-
-class WorldMap:
-    def __init__(self, width, height):
-        self.width = width
-        self.height = height
-        self.tiles = []
-
-    def inside_map(self, x, y):
-        return 0 <= x < self.width and 0 <= y < self.height
-
-    def tile(self, x, y):
-        try:
-            return self.tiles[x][y]
-        except IndexError:
-            print("Out of range: ", x, y)
-            raise OutOfBoundsException("Out of range: {0}, {1}".format(x, y))
-
-    def set_tile(self, x, y, tile):
-        self.tiles[x][y] = tile
-
-    def is_walkable(self, x, y):
-        return self.inside_map(x, y) and self.tile(x, y).is_walkable()
+from goldminer.exceptions import TileBlockedException
 
 
 class Tile:
@@ -40,7 +16,9 @@ class Tile:
 
     @property
     def blocked(self):
-        return bool(not self.walkable or self.resource or self.door or self.chest or self.item)
+        return bool(
+            not self.walkable or self.resource or self.door or self.chest or self.item
+        )
 
     @property
     def color(self):
@@ -98,7 +76,7 @@ class Tile:
 
 
 class Door:
-    def __init__(self, color=colors.doors, closed=True, leave=False):
+    def __init__(self, color=colors.DOORS, closed=True, leave=False):
         self.color = color
         self.closed = closed
         self.leave = leave
@@ -116,14 +94,3 @@ class Door:
 
     def close(self):
         self.closed = True
-
-
-class Container:
-    def __init__(self, description, capacity, char="~", color=colors.chests):
-        self.char = char
-        self.color = color
-        self.inventory = Inventory(capacity)
-        self.description = description
-
-    def is_empty(self):
-        return self.inventory.is_empty()

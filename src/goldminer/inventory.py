@@ -27,4 +27,3 @@ class Inventory:
 
     def drop(self, item):
         self.items.remove(item)
-

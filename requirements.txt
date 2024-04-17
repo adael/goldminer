@@ -1,2 +1,2 @@
-bearlibterminal==0.15.7
-pydub==0.23.1
+bearlibterminal==0.15.8
+pydub==0.25.1

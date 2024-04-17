@@ -3,6 +3,7 @@ import math
 import random
 
 from goldminer import settings, texts, colors, items
+from goldminer.tiles import Door, Tile
 from goldminer.actor import Actor
 from goldminer.fighter import Fighter
 from goldminer.inventory import Inventory
@@ -10,12 +11,12 @@ from goldminer.history import History
 from goldminer.geom import Rect, Direction
 from goldminer.items import Resource
 from goldminer.world import World
-from goldminer.worldmap import WorldMap, Tile, Door
+from goldminer.worldmap import WorldMap
 
 # todo: same seed for testing
 random.seed(1234)
 
-house_density = 18
+#house_density = 18
 
 
 def random_four_orientation(rng, x=0, y=0):
@@ -60,12 +61,12 @@ def create_player():
 
 def create_world():
     seed = 1234
-    world_map = WorldMap(settings.default_world_width, settings.default_world_height)
+    world_map = WorldMap(settings.DEFAULT_WORLD_WIDTH, settings.DEFAULT_WORLD_HEIGHT)
     world_generator = WorldGenerator(world_map, seed)
     world_generator.generate_complete_world()
     player = create_player()
     world = World(world_map, player, seed)
-    player.thinks(texts.im_back)
+    player.can_think.thinks(texts.im_back)
     return world
 
 
@@ -124,10 +125,14 @@ class WorldGenerator:
         self.put_trees()
 
     def random_position(self):
-        return self.rng.randint(0, self.world_map.width), self.rng.randint(0, self.world_map.height)
+        return self.rng.randint(0, self.world_map.width), self.rng.randint(
+            0, self.world_map.height
+        )
 
     def make_floor(self):
-        self.world_map.tiles = create_floor_tiles(self.world_map.width, self.world_map.height)
+        self.world_map.tiles = create_floor_tiles(
+            self.world_map.width, self.world_map.height
+        )
 
     def make_borders(self):
         for y in range(self.world_map.height):
@@ -148,7 +153,7 @@ class WorldGenerator:
 
     def create_house(self, area, dx, dy):
         self.make_walls(area)
-        self.world_map.tile(area.x + dx + 1, area.y + + dy + 1).door = Door()
+        self.world_map.tile(area.x + dx + 1, area.y + +dy + 1).door = Door()
 
     def make_walls(self, locations):
         for x, y in locations:
@@ -156,7 +161,7 @@ class WorldGenerator:
 
     def make_wall(self, x, y, color=None):
         if color is None:
-            color = colors.slategray
+            color = colors.WALL_COLOR
         tile = self.world_map.tile(x, y)
         tile.walkable = False
         tile.explored = True
@@ -164,18 +169,24 @@ class WorldGenerator:
 
     def make_tree(self):
         item = copy.copy(items.wood_log)
-        return Resource("^", "green",
-                        item=item,
-                        quantity=self.rng.randint(1, 10),
-                        health=self.rng.randint(3, 12))
+        return Resource(
+            "^",
+            "green",
+            item=item,
+            quantity=self.rng.randint(1, 10),
+            health=self.rng.randint(3, 12),
+        )
 
     def make_stone(self):
         item = copy.copy(self.rng.choice(items.stones))
-        return Resource(item.char, item.color,
-                        item=item,
-                        quantity=self.rng.randint(1, 10),
-                        health=self.rng.randint(5, 15),
-                        hardness=5)
+        return Resource(
+            item.char,
+            item.color,
+            item=item,
+            quantity=self.rng.randint(1, 10),
+            health=self.rng.randint(5, 15),
+            hardness=5,
+        )
 
     def put_resources(self):
         for x, y in self.random_tile_groups():
@@ -204,9 +215,17 @@ class WorldGenerator:
 
         return tile_coords
 
-    def generate_street_side(self, x: int, y: int, num: int,
-                             street_direction: Direction, doors_direction: Direction,
-                             room_width=3, room_height=3, margin=1):
+    def generate_street_side(
+        self,
+        x: int,
+        y: int,
+        num: int,
+        street_direction: Direction,
+        doors_direction: Direction,
+        room_width=3,
+        room_height=3,
+        margin=1,
+    ):
 
         if street_direction.is_vertical:
             area = Rect(x, y, room_width + margin, num * (room_height + margin))
@@ -220,7 +239,25 @@ class WorldGenerator:
 
         if street_direction.is_vertical:
             for n in range(0, num):
-                self.create_house(Rect(area.x, area.y + (n * (room_height + margin)), room_width, room_height), dx, dy)
+                self.create_house(
+                    Rect(
+                        area.x,
+                        area.y + (n * (room_height + margin)),
+                        room_width,
+                        room_height,
+                    ),
+                    dx,
+                    dy,
+                )
         else:
             for n in range(0, num):
-                self.create_house(Rect(area.x + (n * (room_width + margin)), area.y, room_width, room_height), dx, dy)
+                self.create_house(
+                    Rect(
+                        area.x + (n * (room_width + margin)),
+                        area.y,
+                        room_width,
+                        room_height,
+                    ),
+                    dx,
+                    dy,
+                )

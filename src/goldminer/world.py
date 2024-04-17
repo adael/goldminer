@@ -1,33 +1,37 @@
 import random
 from goldminer import settings, pgc, game, geom, texts, audio
 from goldminer.camera import Camera
+from goldminer.geom import Orientation, Position
+from goldminer.items import Item
+from goldminer.tiles import Tile, Door
+from goldminer.game import Game
 from goldminer.actor import Actor
 from goldminer.worldmap import WorldMap
 
-
 class World:
-    def __init__(self, world_map: WorldMap, player: Actor, seed):
-        self.world_map = world_map
-        self.actors = []
-        self.player = player
+    def __init__(self, game: Game, world_map: WorldMap, player: Actor, seed: int):
+        self.game = game
+        self.world_map: WorldMap = world_map
+        self.actors: list[Actor] = []
+        self.player: Actor = player
         self.player.world = self
         self.seed = seed
 
         self.camera = Camera(
-            width=settings.map_rect.w,
-            height=settings.map_rect.h,
+            width=settings.MAP_RECT.w,
+            height=settings.MAP_RECT.h,
             map_width=self.world_map.width,
             map_height=self.world_map.height,
-            offset_x=settings.map_rect.x,
-            offset_y=settings.map_rect.y
+            offset_x=settings.MAP_RECT.x,
+            offset_y=settings.MAP_RECT.y,
         )
-        self.camera.update(self.player.x, self.player.y)
+        self.camera.update(self.player.position.x, self.player.position.y)
         self.stored_player_position = None
 
     def inside_map(self, x, y):
         return self.world_map.inside_map(x, y)
 
-    def tile(self, x, y):
+    def tile(self, x, y) -> Tile:
         return self.world_map.tile(x, y)
 
     def set_tile(self, x, y, tile):
@@ -52,9 +56,9 @@ class World:
         if self.player.resting:
             return
 
-        (dx, dy) = self.player.x + x, self.player.y + y
+        (dx, dy) = self.player.position.x + x, self.player.position.y + y
 
-        self.player.orientation = (x, y)
+        self.player.orientation = Orientation(x, y)
 
         if self.is_walkable(dx, dy):
             self.player.move(x, y)
@@ -70,9 +74,12 @@ class World:
                 else:
                     self.enter_room(dx, dy)
             else:
-                self.player.sees("{0} ({1})".format("a door", "closed" if tile.door.closed else "opened"))
+                door_action = "closed" if tile.door.closed else "opened"
+                self.player.sees(f"a door ({door_action})")
         elif tile.resource:
-            self.player.sees("{0} ({1})".format(tile.resource.item.description, tile.resource.quantity))
+            self.player.sees(
+                f"{tile.resource.item.description} ({tile.resource.quantity})"
+            )
 
     def player_primary_action(self):
         (x, y) = self.player.looking_position()
@@ -80,13 +87,13 @@ class World:
         if tile.resource:
             self.player_gather_resource(tile)
         elif tile.door:
-            self.player_handle_door(tile, x, y)
+            self.player_handle_door(tile.door)
 
-    def player_handle_door(self, tile, dx, dy):
-        if tile.door.closed:
-            tile.door.open()
+    def player_handle_door(self, door: Door):
+        if door.closed:
+            door.open()
         else:
-            tile.door.close()
+            door.close()
 
     def player_gather_resource(self, tile):
 
@@ -116,7 +123,8 @@ class World:
 
     def actor_say(self, actor, messages):
         if actor is self.player or actor.distance_to(self.player) < 10:
-            self.player.listen(actor.name + " says: " + random.choice(messages))
+            self.player.listen(actor.name + " says: " +
+                               random.choice(messages))
 
     def logic(self):
         if self.player.resting:
@@ -126,30 +134,36 @@ class World:
 
     def enter_room(self, x, y):
         self.stored_player_position = self.player.position
-        (dox, doy) = geom.orientation(self.player.x, self.player.y, x, y)
+        door_orientation = geom.create_orientation(
+            self.player.position.x, self.player.position.y, x, y
+        )
 
-        print("Door orientation:", (dox, doy))
+        print(f"Door orientation: {door_orientation.x}, {door_orientation.y}")
 
-        hseed = "room_{}x{}_{}".format(x, y, self.seed)
-        (house, door_x, door_y) = pgc.create_house(hseed, dox, doy)
+        hseed = f"room_{x}x{y}_{self.seed}"
+        (house, door_x, door_y) = pgc.create_house(
+            hseed, door_orientation.x, door_orientation.y
+        )
 
-        self.player.set_position(door_x - dox, door_y - doy)
-        new_world = World(house, self.player, hseed)
-        game.get_game_state().enter_world(new_world)
+        self.player.position = Position(
+            door_x - door_orientation.x, door_y - door_orientation.y
+        )
+        new_world = World(self.game, house, self.player, hseed)
+        self.game.get_game_state().enter_world(new_world)
 
     def leave_room(self):
-        game.get_game_state().leave_world()
+        self.game.get_game_state().leave_world()
 
     def restore_player_position(self):
         self.player.position = self.stored_player_position
 
     def compute_fov(self):
         positions = geom.positions_in_radius(self.player.x, self.player.y, 6)
-        for (x, y) in positions:
+        for x, y in positions:
             if self.world_map.inside_map(x, y):
                 tile = self.tile(x, y)
                 dist = self.player.distance(x, y)
                 tile.in_sight = dist < 4
 
-    def place_item(self, x, y, item):
-        self.tile(x, y).place_item(item)
+    def place_item(self, position: Position, item: Item):
+        self.tile(position.x, position.y).place_item(item)

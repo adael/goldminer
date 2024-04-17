@@ -1,11 +1,17 @@
-from goldminer import game, draw, audio
+from typing import List
+from goldminer import draw, audio
+from goldminer.game import Game
 from goldminer.inventory import Inventory
 from goldminer.gamepad import GamePadAction
 from goldminer.ui import SelectBox, SelectItem, Separator
+from goldminer.exceptions import OutOfBoundsException
+from goldminer.items import Item
+from goldminer.world import World
 
 
 class GameState:
-    def __init__(self):
+    def __init__(self, game: Game):
+        self.game = game
         self.automatic_mode = False
 
     def enter(self):
@@ -25,8 +31,9 @@ class GameState:
 
 
 class StateManager:
-    def __init__(self):
-        self.states = []
+    def __init__(self, game: Game):
+        self.game = game
+        self.states: List[GameState] = []
 
     @property
     def current_state(self):
@@ -41,7 +48,7 @@ class StateManager:
             state = self.states.pop()
             state.leave()
         else:
-            raise Exception("It's the last state")
+            raise OutOfBoundsException("It's the last state")
 
     def clear_states(self):
         self.states.clear()
@@ -52,22 +59,24 @@ class StateManager:
 
 
 class MenuState(GameState):
-    def __init__(self):
-        super().__init__()
-        self.select_box = SelectBox([
-            SelectItem("Continue", active=game.can_continue()),
-            SelectItem("New Game"),
-            SelectItem("", active=False),
-            SelectItem("Options"),
-            SelectItem("Quit Game"),
-        ])
+    def __init__(self, game: Game):
+        super().__init__(game)
+        self.select_box = SelectBox(
+            [
+                SelectItem("Continue", active=game.can_continue()),
+                SelectItem("New Game"),
+                SelectItem("", active=False),
+                SelectItem("Options"),
+                SelectItem("Quit Game"),
+            ]
+        )
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            if game.can_continue():
-                game.show_game()
+            if self.game.can_continue():
+                self.game.show_game()
             else:
-                game.end_game()
+                self.game.end_game()
         else:
             self.select_box.handle_input(action)
 
@@ -76,11 +85,11 @@ class MenuState(GameState):
     def enter(self):
         if not audio.playing:
             audio.play_music()
-        self.select_box.items[0].active = game.can_continue()
+        self.select_box.items[0].active = self.game.can_continue()
         # self.select_box.items[1].active = not game.can_continue()
 
     def leave(self):
-        music.stop_music()
+        audio.stop_music()
 
     def render(self):
         draw.draw_menu_state(self.select_box)
@@ -89,47 +98,48 @@ class MenuState(GameState):
         if self.select_box.is_selected():
             item = self.select_box.item_selected()
             if item.label == "Continue":
-                game.load_previous_game()
-                game.show_game()
+                self.game.load_previous_game()
+                self.game.show_game()
             elif item.label == "New Game":
-                game.start_new_game()
-                game.show_game()
+                self.game.start_new_game()
+                self.game.show_game()
             elif item.label == "Options":
-                game.enter_state(MenuOptionsState())
+                self.game.enter_state(MenuOptionsState(self.game))
             elif item.label == "Quit Game":
-                if game.game_started():
-                    game.save()
-                game.end_game()
+                if self.game.game_started():
+                    self.game.save()
+                self.game.end_game()
 
 
 class GenerateWorldState(GameState):
-    def __init__(self):
-        super().__init__()
+    def __init__(self, game: Game):
+        super().__init__(game)
         self.generating = False
 
     def render(self):
         draw.draw_generate_world()
-        pass
 
 
 class PlayingState(GameState):
-    def __init__(self):
-        super().__init__()
-        self.worlds = []
+    def __init__(self, game: Game):
+        super().__init__(game)
+        self.worlds: List[World] = []
         self.show_inventory = False
 
     @property
-    def world(self):
+    def world(self) -> World:
         return self.worlds[-1]
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            game.show_menu()
+            self.game.show_menu()
             return
 
         if not self.world.player.dead and not self.world.player.resting:
-            if action.is_lb:
-                game.enter_state(InventoryState(self.world.player.inventory))
+            if action.is_lb and self.world.player.inventory:
+                self.game.enter_state(
+                    InventoryState(self.game, self.world.player.inventory)
+                )
             elif action.is_movement:
                 (x, y) = action.movement
                 self.world.player_move(x, y)
@@ -154,17 +164,19 @@ class PlayingState(GameState):
 
 
 class MenuOptionsState(GameState):
-    def __init__(self):
-        super().__init__()
-        self.select_box = SelectBox([
-            SelectItem("Normal"),
-            SelectItem("Big"),
-            SelectItem("Bigger"),
-        ])
+    def __init__(self, game: Game):
+        super().__init__(game)
+        self.select_box = SelectBox(
+            [
+                SelectItem("Normal"),
+                SelectItem("Big"),
+                SelectItem("Bigger"),
+            ]
+        )
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            game.show_menu()
+            self.game.show_menu()
         else:
             self.select_box.handle_input(action)
 
@@ -173,8 +185,8 @@ class MenuOptionsState(GameState):
 
 
 class InventoryState(GameState):
-    def __init__(self, inventory: Inventory):
-        super().__init__()
+    def __init__(self, game: Game, inventory: Inventory):
+        super().__init__(game)
         self.inventory = inventory
         self.selected_index = 0
 
@@ -185,7 +197,7 @@ class InventoryState(GameState):
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            game.show_game()
+            self.game.show_game()
         elif action.is_up:
             self.up()
         elif action.is_down:
@@ -193,7 +205,9 @@ class InventoryState(GameState):
         elif action.is_a:
             item = self.selected_item
             if item:
-                game.enter_state(ViewItemState(self.inventory, self.selected_item))
+                self.game.enter_state(
+                    ViewItemState(self.game, self.inventory, self.selected_item)
+                )
         elif action.is_b:
             pass
 
@@ -210,30 +224,31 @@ class InventoryState(GameState):
 
 
 class ViewItemState(GameState):
-    def __init__(self, inventory, item):
-        super().__init__()
+    def __init__(self, game: Game, inventory: Inventory, item: Item):
+        super().__init__(game)
         self.inventory = inventory
         self.item = item
         self.selected_action = None
-        self.select_box = SelectBox([
-            SelectItem("Examine"),
-            SelectItem("Study"),
-            SelectItem("Drop"),
-            Separator(),
-            SelectItem("Build", active=False),
-            SelectItem("Use", active=False),
-            SelectItem("Eat", active=False),
-            SelectItem("Deconstruct", active=False),
-            SelectItem("Throw", active=False),
-        ])
+        self.select_box = SelectBox(
+            [
+                SelectItem("Examine"),
+                SelectItem("Study"),
+                SelectItem("Drop"),
+                Separator(),
+                SelectItem("Build", active=False),
+                SelectItem("Use", active=False),
+                SelectItem("Eat", active=False),
+                SelectItem("Deconstruct", active=False),
+                SelectItem("Throw", active=False),
+            ]
+        )
 
     def enter(self):
         self.selected_action = None
-        pass
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            game.leave_state()
+            self.game.leave_state()
         else:
             self.select_box.handle_input(action)
 
@@ -252,4 +267,4 @@ class ViewItemState(GameState):
                 pass
             elif item.label == "Drop":
                 self.inventory.owner.drop_item(self.item)
-                game.leave_state()
+                self.game.leave_state()
