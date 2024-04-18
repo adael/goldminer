@@ -2,9 +2,9 @@
 
 from typing import List, Tuple
 from math import ceil
+from dataclasses import dataclass
 from bearlibterminal import terminal  # type: ignore
 from goldminer import settings, texts, colors
-from goldminer.actor import Actor
 from goldminer.inventory import Inventory
 from goldminer.history import History
 from goldminer.geom import Rect
@@ -13,21 +13,18 @@ from goldminer.tiles import Tile
 from goldminer.util import chunks
 from goldminer.camera import Camera
 from goldminer.colors import ColorPalette
-from goldminer.world import World
 
 
+@dataclass
 class Border:
-    def __init__(
-        self, top, bottom, left, right, top_left, top_right, bottom_left, bottom_right
-    ):
-        self.top = top
-        self.bottom = bottom
-        self.left = left
-        self.right = right
-        self.top_left = top_left
-        self.top_right = top_right
-        self.bottom_left = bottom_left
-        self.bottom_right = bottom_right
+    top: int
+    bottom: int
+    left: int
+    right: int
+    top_left: int
+    top_right: int
+    bottom_left: int
+    bottom_right: int
 
 
 color_stack: List[Tuple] = []
@@ -168,7 +165,6 @@ def draw_generate_world():
     terminal.color(colors.BACKGROUND_COLOR)
     terminal.bkcolor(colors.FOREGROUND_COLOR)
     terminal.clear()
-
     terminal.print_(10, 10, "Generating world...")
 
 
@@ -183,7 +179,7 @@ def draw_game_layout():
     draw_rect(settings.STATUS_RECT)
 
 
-def draw_world(world: World):
+def draw_world(world):
     terminal.clear()
     draw_game_layout()
     draw_world_map(world.camera, world.world_map)
@@ -208,7 +204,7 @@ def draw_world_actors(camera, actors):
         draw_actor(actor, x, y)
 
 
-def draw_world_player(camera: Camera, player: Actor):
+def draw_world_player(camera: Camera, player):
     x, y = camera.map_to_camera(player.position.x, player.position.y)
     draw_player(player, x, y)
     if player.orientation:
@@ -231,7 +227,7 @@ def draw_actor(actor, x, y):
     draw_entity(actor, x, y)
 
 
-def draw_player(player: Actor, x, y):
+def draw_player(player, x, y):
     draw_entity(player, x, y)
 
 
@@ -276,7 +272,7 @@ def draw_actor_stats(actor):
     )
 
     y += 3
-    terminal.print_(x, y, f"Position: {actor.x}x{actor.y}")
+    terminal.print_(x, y, f"Position: {actor.position.x}x{actor.position.y}")
 
     y += 4
     terminal.color("#AA6939")

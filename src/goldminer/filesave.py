@@ -6,6 +6,7 @@ filename = Path.home().joinpath(".goldminer.pkl")
 
 
 def save_world(world):
+    print(f"Saving world to {filename}")
     with open(filename, "wb") as fout:
         pickler = pickle.Pickler(fout, -1)
         pickler.dump(world)

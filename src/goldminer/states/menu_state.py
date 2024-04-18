@@ -1,4 +1,5 @@
-from goldminer import audio, draw
+from goldminer import audio
+from goldminer import draw
 from goldminer.states.game_state import GameState
 from goldminer.gamepad import GamePadAction
 from goldminer.states.menu_options_state import MenuOptionsState
@@ -11,7 +12,7 @@ class MenuState(GameState):
     def handle_input(self, action: GamePadAction):
         if action.is_back:
             if self.can_continue():
-                self.manager.show_game()
+                self.show_game()
             else:
                 self.manager.end_game()
         else:
@@ -25,7 +26,7 @@ class MenuState(GameState):
 
         self.select_box = SelectBox(
             [
-                SelectItem("Continue", active=self.manager.can_continue()),
+                SelectItem("Continue", active=self.can_continue()),
                 SelectItem("New Game"),
                 SelectItem("", active=False),
                 SelectItem("Options"),
@@ -33,7 +34,7 @@ class MenuState(GameState):
             ]
         )
 
-        self.select_box.items[0].active = self.manager.can_continue()
+        self.select_box.items[0].active = self.can_continue()
         # self.select_box.items[1].active = not self.manager.can_continue()
 
     def leave(self):
@@ -47,15 +48,17 @@ class MenuState(GameState):
             item = self.select_box.item_selected()
             if item.label == "Continue":
                 self.manager.load_previous_game()
-                self.manager.show_game()
+                self.show_game()
             elif item.label == "New Game":
-                self.manager.start_new_game()
-                self.manager.show_game()
+                self.start_new_game()
+                self.show_game()
             elif item.label == "Options":
-                self.manager.enter_state(MenuOptionsState())
+                if not self.manager.has("options"):
+                    self.manager.add("options", MenuOptionsState())
+                self.manager.enter_state("options")
             elif item.label == "Quit Game":
-                if self.manager.game_started():
-                    self.manager.save()
+                if self.game_started():
+                    self.save()
                 self.manager.end_game()
 
     def can_continue(self) -> bool:
@@ -71,6 +74,9 @@ class MenuState(GameState):
     def start_new_game(self) -> None:
         self.manager.add("playing", PlayingState())
 
+    def show_game(self) -> None:
+        self.manager.enter_state("playing")
+
     def load(self):
         state = PlayingState()
         state.worlds = filesave.load_world()
@@ -80,7 +86,3 @@ class MenuState(GameState):
         state = self.manager.get("playing")
         if state:
             filesave.save_world(state.worlds)
-
-    def end_game(self):
-        self.running = False
-

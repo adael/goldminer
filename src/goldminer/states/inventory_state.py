@@ -18,18 +18,16 @@ class InventoryState(GameState):
 
     def handle_input(self, action: GamePadAction):
         if action.is_back:
-            self.manager.show_game()
+            self.manager.leave_state()
         elif action.is_up:
             self.up()
         elif action.is_down:
             self.down()
-        elif action.is_a:
+        elif action.is_button_1:
             item = self.selected_item
             if item:
-                self.manager.add(
-                    "view_item", ViewItemState(self.inventory, self.selected_item)
-                )
-        elif action.is_b:
+                self.manager.add("view_item", ViewItemState(self.inventory, self.selected_item))
+        elif action.is_button_2:
             pass
 
     def up(self):

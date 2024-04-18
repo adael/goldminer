@@ -1,4 +1,4 @@
-Traits (see, listen, feel)
+Traits (see, hears, feel)
 
     An actor can perceive things within their sight range, but only if their
     awareness is at 100% (which will never be the case).

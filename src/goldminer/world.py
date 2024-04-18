@@ -8,16 +8,33 @@ from goldminer.actor import Actor
 from goldminer.worldmap import WorldMap
 from goldminer.history import History
 from goldminer.worldgenerator import create_house
-from goldminer.states.playing_state import PlayingState
+
+
+class Worlds:
+    def __init__(self):
+        self.worlds: list[World] = []
+        self.current_world = None
+
+    def enter(self, world):
+        self.worlds.append(world)
+        self.current_world = world
+
+    def leave(self):
+        if self.worlds:
+            self.worlds.pop()
+            self.current_world = self.worlds[-1]
+            self.current_world.restore_player_position()
+
+
+worlds = Worlds()
 
 
 class World:
-    def __init__(self, playing_state: PlayingState, world_map: WorldMap, player: Actor, seed: int):
-        self.playing_state = playing_state
+    def __init__(self, world_map: WorldMap, player: Actor, seed: int):
         self.world_map: WorldMap = world_map
         self.actors: list[Actor] = []
         self.player: Actor = player
-        self.player.world = self
+        self.player.set_world(self)
         self.seed = seed
         self.history = History()
 
@@ -78,9 +95,9 @@ class World:
                     self.enter_room(dx, dy)
             else:
                 door_action = "closed" if tile.door.closed else "opened"
-                self.player.sees(f"a door ({door_action})")
+                self.player.can_see.sees(f"a door ({door_action})")
         elif tile.resource:
-            self.player.sees(
+            self.player.can_see.sees(
                 f"{tile.resource.item.description} ({tile.resource.quantity})"
             )
 
@@ -101,7 +118,7 @@ class World:
     def player_gather_resource(self, tile):
 
         if self.player.inventory.is_full():
-            self.player.thinks(texts.inventory_is_full)
+            self.player.can_think.thinks(texts.inventory_is_full)
             return
 
         audio.pick_axe.play()
@@ -118,7 +135,7 @@ class World:
                 tile.resource.restore_health()
 
         if tile.resource.depleted:
-            self.player.sees("This resource is depleted")
+            self.player.can_see.sees("This resource is depleted")
             tile.resource = None
 
     def actor_heal(self, actor, amount):
@@ -126,13 +143,13 @@ class World:
 
     def actor_say(self, actor, messages):
         if actor is self.player or actor.distance_to(self.player) < 10:
-            self.player.listen(actor.name + " says: " + random.choice(messages))
+            self.player.can_hear.hears(actor.name + " says: " + random.choice(messages))
 
     def logic(self):
         if self.player.resting:
-            self.player.thinks("Zzz ...")
+            self.player.can_think.thinks("Zzz ...")
             self.player.restore()
-        self.camera.update(self.player.x, self.player.y)
+        self.camera.update(self.player.position.x, self.player.position.y)
 
     def enter_room(self, x, y):
         self.stored_player_position = self.player.position
@@ -150,17 +167,17 @@ class World:
         self.player.position = Position(
             door_x - door_orientation.x, door_y - door_orientation.y
         )
-        new_world = World(self.playing_state, house, self.player, hseed)
-        self.playing_state.enter_world(new_world)
+        new_world = World(house, self.player, hseed)
+        worlds.enter(new_world)
 
     def leave_room(self):
-        self.playing_state.leave_world()
+        worlds.leave()
 
     def restore_player_position(self):
         self.player.position = self.stored_player_position
 
     def compute_fov(self):
-        positions = geom.positions_in_radius(self.player.x, self.player.y, 6)
+        positions = geom.positions_in_radius(self.player.position.x, self.player.position.y, 6)
         for x, y in positions:
             if self.world_map.inside_map(x, y):
                 tile = self.tile(x, y)

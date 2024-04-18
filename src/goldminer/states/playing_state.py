@@ -30,12 +30,14 @@ class PlayingState(GameState):
             return
 
         if not self.world.player.dead and not self.world.player.resting:
-            if action.is_lb and self.world.player.inventory:
-                self.manager.add("inventory", InventoryState(self.world.player.inventory))
+            if action.is_left_trigger and self.world.player.inventory:
+                self.manager.add(
+                    "inventory", InventoryState(self.world.player.inventory)
+                )
             elif action.is_movement:
                 (x, y) = action.movement
                 self.world.player_move(x, y)
-            elif action.is_a:
+            elif action.is_button_1:
                 self.world.player_primary_action()
 
     def logic(self):
@@ -62,6 +64,6 @@ class PlayingState(GameState):
         world_generator = WorldGenerator(world_map, seed)
         world_generator.generate_complete_world()
         player = create_player()
-        world = World(self, world_map, player, seed)
+        world = World(world_map, player, seed)
         player.can_think.thinks(texts.im_back)
         return world

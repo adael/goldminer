@@ -1,5 +1,5 @@
 import unittest
-import goldminer.texts as texts
+from goldminer import texts
 
 
 class TestTexts(unittest.TestCase):

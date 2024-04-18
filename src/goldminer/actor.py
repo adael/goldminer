@@ -1,16 +1,15 @@
-from goldminer.world import World
 from goldminer.exceptions import TileBlockedException, OutOfBoundsException
 from goldminer.geom import Position, Orientation
 from goldminer.fighter import Fighter
 from goldminer.inventory import Inventory
-from goldminer.traits import HasHistory, CanThink, CanSee, CanEar, CanTalk, CanFeel
+from goldminer.traits import HasHistory, CanThink, CanSee, CanHear, CanTalk, CanFeel
 from goldminer.items import Item
 
 
 class Actor:
 
     def __init__(self, name: str, char: str, color: str, x: int = 0, y: int = 0):
-        self.world: World | None = None
+        self.world = None
         self.name: str = name
         self.char: str = char
         self.color: str = color
@@ -22,7 +21,7 @@ class Actor:
         self.has_history = HasHistory(self)
         self.can_think = CanThink(self)
         self.can_see = CanSee(self)
-        self.can_ear = CanEar(self)
+        self.can_hear = CanHear(self)
         self.can_talk = CanTalk(self)
         self.can_feel = CanFeel(self)
 

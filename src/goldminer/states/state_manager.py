@@ -5,7 +5,6 @@ from goldminer import settings
 from goldminer.exceptions import OutOfBoundsException
 from goldminer.gamepad import GamePadAction
 from goldminer.states.game_state import GameState
-from goldminer.states.menu_state import MenuState
 
 
 class StateManager:
@@ -41,7 +40,7 @@ class StateManager:
 
     def leave_state(self):
         if len(self.ordered_states) > 1:
-            name = self.states.pop()
+            name = self.ordered_states.pop()
             self.states[name].leave()
             self.current_state = self.states[self.ordered_states[-1]]
         else:
@@ -51,9 +50,6 @@ class StateManager:
         first_state = self.ordered_states[0]
         self.ordered_states.clear()
         self.enter_state(first_state)
-
-    def startup(self):
-        self.add("menu", MenuState())
 
     def end_game(self):
         self.running = False

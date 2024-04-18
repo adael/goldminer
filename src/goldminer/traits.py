@@ -39,21 +39,17 @@ class CanSee:
             self.owner.has_history.write_self(self.owner, "see", text)
 
 
-class CanEar:
+class CanHear:
     def __init__(self, owner):
         self.owner = owner
         self.deaf = False
 
-    def can_ear(self):
+    def can_hear(self):
         return not self.deaf
 
-    def ears(self, text):
-        if self.can_ear():
-            self.owner.has_history.write_self(self.owner, "hear", text)
-
-    def listens(self, text):
-        if self.can_ear():
-            self.owner.has_history.write_self(self.owner, "listen", text)
+    def hears(self, text):
+        if self.can_hear():
+            self.owner.has_history.write_self(self.owner, "hears", text)
 
 
 class CanTalk:

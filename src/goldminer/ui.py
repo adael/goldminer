@@ -1,3 +1,5 @@
+from goldminer.gamepad import GamePadAction
+
 class SelectItem:
     def __init__(self, label, active=True):
         self.label = label
@@ -54,10 +56,10 @@ class SelectBox:
         if self.item_focused().active:
             self.item_selected_index = self.item_focused_index
 
-    def handle_input(self, action):
+    def handle_input(self, action: GamePadAction):
         if action.is_up:
             self.up_item()
         elif action.is_down:
             self.down_item()
-        elif action.is_a or action.is_select:
+        elif action.is_button_1 or action.is_select:
             self.select_focused_item()
