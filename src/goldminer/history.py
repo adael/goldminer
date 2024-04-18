@@ -11,7 +11,7 @@ class History:
 
     def write(self, msg, color):
         msg = random.choice(msg) if isinstance(msg, list) else msg
-        txt = "[color={}]{}[/color]".format(color, msg)
+        txt = f"[color={color}]{msg}[/color]"
         self.insert(txt)
 
     def write_self(self, actor, verb, msg, msg_color=None):
@@ -27,9 +27,9 @@ class History:
         msg = random.choice(msg) if isinstance(msg, list) else msg
 
         txt = (
-            "[color={}]{}[/color] ".format(who_color, who)
-            + "[color={}]{}[/color]: ".format(verb_color, verb)
-            + "[color={}]{}[/color]".format(msg_color, msg)
+            f"[color={who_color}]{who}[/color] "
+            + f"[color={verb_color}]{verb}[/color]: "
+            + f"[color={msg_color}]{msg}[/color]"
         )
 
         self.insert(txt)

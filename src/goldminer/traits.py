@@ -1,10 +1,9 @@
 import random
 from goldminer import texts
-from goldminer.actor import Actor
 
 
 class HasHistory:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
 
     def write(self, text, color):
@@ -15,7 +14,7 @@ class HasHistory:
 
 
 class CanThink:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
         self.confused = False
 
@@ -28,7 +27,7 @@ class CanThink:
 
 
 class CanSee:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
         self.blind = False
 
@@ -41,7 +40,7 @@ class CanSee:
 
 
 class CanEar:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
         self.deaf = False
 
@@ -58,7 +57,7 @@ class CanEar:
 
 
 class CanTalk:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
         self.mute = False
 
@@ -75,7 +74,7 @@ class CanTalk:
 
 
 class CanFeel:
-    def __init__(self, owner: Actor):
+    def __init__(self, owner):
         self.owner = owner
         self.dead = False
 

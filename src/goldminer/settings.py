@@ -1,5 +1,7 @@
 from goldminer.geom import Rect
 
+FPS = 4
+
 MUSIC_ENABLED = True
 
 # MAP SETTINGS

@@ -13,6 +13,7 @@ from goldminer.tiles import Tile
 from goldminer.util import chunks
 from goldminer.camera import Camera
 from goldminer.colors import ColorPalette
+from goldminer.world import World
 
 
 class Border:
@@ -182,15 +183,15 @@ def draw_game_layout():
     draw_rect(settings.STATUS_RECT)
 
 
-def draw_world(world):
+def draw_world(world: World):
     terminal.clear()
     draw_game_layout()
     draw_world_map(world.camera, world.world_map)
     draw_world_actors(world.camera, world.actors)
     draw_world_player(world.camera, world.player)
     draw_actor_stats(world.player)
-    draw_history(world.player.history)
-    world.player.history.trim()
+    draw_history(world.history)
+    world.history.trim()
     terminal.refresh()
 
 

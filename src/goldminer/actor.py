@@ -92,3 +92,12 @@ class Actor:
 
     def current_tile(self):
         return self.world.tile(self.position.x, self.position.y)
+
+
+def create_player():
+    player = Actor("Player", "@", "orange", 2, 2)
+    player.fighter = Fighter(player)
+    player.inventory = Inventory(player)
+    # player.waste(300)
+    # player.damage(7)
+    return player

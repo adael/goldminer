@@ -1,30 +1,33 @@
 import random
-from goldminer import settings, pgc, game, geom, texts, audio
+from goldminer import settings, geom, texts, audio
 from goldminer.camera import Camera
 from goldminer.geom import Orientation, Position
 from goldminer.items import Item
 from goldminer.tiles import Tile, Door
-from goldminer.game import Game
 from goldminer.actor import Actor
 from goldminer.worldmap import WorldMap
+from goldminer.history import History
+from goldminer.worldgenerator import create_house
+from goldminer.states.playing_state import PlayingState
+
 
 class World:
-    def __init__(self, game: Game, world_map: WorldMap, player: Actor, seed: int):
-        self.game = game
+    def __init__(self, playing_state: PlayingState, world_map: WorldMap, player: Actor, seed: int):
+        self.playing_state = playing_state
         self.world_map: WorldMap = world_map
         self.actors: list[Actor] = []
         self.player: Actor = player
         self.player.world = self
         self.seed = seed
+        self.history = History()
 
         self.camera = Camera(
             width=settings.MAP_RECT.w,
             height=settings.MAP_RECT.h,
             map_width=self.world_map.width,
             map_height=self.world_map.height,
-            offset_x=settings.MAP_RECT.x,
-            offset_y=settings.MAP_RECT.y,
         )
+        self.camera.set_offset(settings.MAP_RECT.x, settings.MAP_RECT.y)
         self.camera.update(self.player.position.x, self.player.position.y)
         self.stored_player_position = None
 
@@ -123,8 +126,7 @@ class World:
 
     def actor_say(self, actor, messages):
         if actor is self.player or actor.distance_to(self.player) < 10:
-            self.player.listen(actor.name + " says: " +
-                               random.choice(messages))
+            self.player.listen(actor.name + " says: " + random.choice(messages))
 
     def logic(self):
         if self.player.resting:
@@ -141,18 +143,18 @@ class World:
         print(f"Door orientation: {door_orientation.x}, {door_orientation.y}")
 
         hseed = f"room_{x}x{y}_{self.seed}"
-        (house, door_x, door_y) = pgc.create_house(
+        (house, door_x, door_y) = create_house(
             hseed, door_orientation.x, door_orientation.y
         )
 
         self.player.position = Position(
             door_x - door_orientation.x, door_y - door_orientation.y
         )
-        new_world = World(self.game, house, self.player, hseed)
-        self.game.get_game_state().enter_world(new_world)
+        new_world = World(self.playing_state, house, self.player, hseed)
+        self.playing_state.enter_world(new_world)
 
     def leave_room(self):
-        self.game.get_game_state().leave_world()
+        self.playing_state.leave_world()
 
     def restore_player_position(self):
         self.player.position = self.stored_player_position

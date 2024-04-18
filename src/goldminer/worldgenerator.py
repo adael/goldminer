@@ -1,73 +1,16 @@
-import copy
 import math
+import copy
 import random
 
-from goldminer import settings, texts, colors, items
 from goldminer.tiles import Door, Tile
-from goldminer.actor import Actor
-from goldminer.fighter import Fighter
-from goldminer.inventory import Inventory
-from goldminer.history import History
-from goldminer.geom import Rect, Direction
-from goldminer.items import Resource
-from goldminer.world import World
 from goldminer.worldmap import WorldMap
+from goldminer import colors, items
+from goldminer.geom import Direction, Rect
+from goldminer.items import Resource
 
-# todo: same seed for testing
+# house_density = 18
+
 random.seed(1234)
-
-#house_density = 18
-
-
-def random_four_orientation(rng, x=0, y=0):
-    r = math.radians(rng.randint(0, 4) * 90)
-    return int(round(math.cos(r))) + x, int(round(math.sin(r))) + y
-
-
-def random_eight_orientation(rng, x=0, y=0):
-    r = math.radians(rng.randint(0, 4) * 45)
-    return int(round(math.cos(r))) + x, int(round(math.sin(r))) + y
-
-
-def area_is_clear(world_map, area):
-    for x, y in area:
-        if not world_map.is_walkable(x, y):
-            return False
-    return True
-
-
-def find_empty_spaces(world_map, width, height, threshold=5):
-    spaces = []
-    for y in range(0, world_map.height, threshold):
-        for x in range(0, world_map.width, threshold):
-            rect = Rect(x, y, width, height)
-            if area_is_clear(world_map, rect):
-                spaces.append(rect.values)
-            rect.swap_size()
-            if area_is_clear(world_map, rect):
-                spaces.append(rect.values)
-    return spaces
-
-
-def create_player():
-    player = Actor("Player", "@", "orange", 2, 2)
-    player.fighter = Fighter(player)
-    player.inventory = Inventory(player)
-    player.history = History()
-    # player.waste(300)
-    # player.damage(7)
-    return player
-
-
-def create_world():
-    seed = 1234
-    world_map = WorldMap(settings.DEFAULT_WORLD_WIDTH, settings.DEFAULT_WORLD_HEIGHT)
-    world_generator = WorldGenerator(world_map, seed)
-    world_generator.generate_complete_world()
-    player = create_player()
-    world = World(world_map, player, seed)
-    player.can_think.thinks(texts.im_back)
-    return world
 
 
 def create_house(seed, dox, doy):
@@ -97,6 +40,16 @@ def create_house(seed, dox, doy):
 def degrees_to_cross_xy(degrees):
     r = math.radians(degrees % 90)
     return int(round(math.cos(r))), int(round(math.sin(r)))
+
+
+def random_four_orientation(rng, x=0, y=0):
+    r = math.radians(rng.randint(0, 4) * 90)
+    return int(round(math.cos(r))) + x, int(round(math.sin(r))) + y
+
+
+def random_eight_orientation(rng, x=0, y=0):
+    r = math.radians(rng.randint(0, 4) * 45)
+    return int(round(math.cos(r))) + x, int(round(math.sin(r))) + y
 
 
 def create_floor_tiles(width, height):
@@ -232,7 +185,7 @@ class WorldGenerator:
         else:
             area = Rect(x, y, num * (room_width + margin), room_height + margin)
 
-        spaces = find_empty_spaces(self.world_map, area.width, area.height)
+        spaces = self.world_map.find_empty_spaces(area.width, area.height)
         (x, y, w, h) = self.rng.choice(spaces)
 
         dx, dy = doors_direction.as_vector()

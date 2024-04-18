@@ -1,0 +1,28 @@
+Traits (see, listen, feel)
+
+    An actor can perceive things within their sight range, but only if their
+    awareness is at 100% (which will never be the case).
+    There's a chance for the actor to notice things within their sight range. If an actor notices
+    something, they will "see" it.
+
+    When another actor enters their sight range, the visibility of the other
+    actor will be affected. If an actor sees another, the following text will appear in
+    their history:
+
+        "Actor" sees another actor
+
+    If the reason for seeing the other actor is because the other actor has
+    made some noise, the history will be:
+
+        "Actor" hears another actor
+
+    Then there's a chance to see it (if it's possible) and then will follow
+    with:
+
+        "Actor" sees another actor
+
+    If the action is different, for example, an abrupt movement or attack,
+    it will appear in the history as:
+
+        "Actor" sees another actor "attacking <target>"
+        "Actor" sees another actor "jumping"

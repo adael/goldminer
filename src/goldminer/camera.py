@@ -2,16 +2,7 @@ from goldminer.geom import Rect
 
 
 class Camera:
-    def __init__(
-        self,
-        width: int,
-        height: int,
-        map_width: int,
-        map_height: int,
-        offset_x: int = 0,
-        offset_y: int = 0,
-    ):
-
+    def __init__(self, width: int, height: int, map_width: int, map_height: int):
         if map_width is None:
             map_width = width
 
@@ -21,8 +12,12 @@ class Camera:
         self.rect = Rect(0, 0, width, height)
         self.map_width = map_width
         self.map_height = map_height
-        self.offset_x = offset_x
-        self.offset_y = offset_y
+        self.offset_x = 0
+        self.offset_y = 0
+
+    def set_offset(self, x, y):
+        self.offset_x = x
+        self.offset_y = y
 
     def update(self, tx, ty):
         # coordinates so that the target is at the center of the screen
