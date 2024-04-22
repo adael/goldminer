@@ -18,6 +18,9 @@ def songs_available():
 def prepare_music():
     global current_song, music_enabled
 
+    if not settings.MUSIC_ENABLED:
+        return
+
     if not songs_available():
         print("Musica desactivada porque no hay temas disponibles.")
         music_enabled = False

@@ -2,7 +2,7 @@ import random
 from goldminer import texts
 
 
-class HasHistory:
+class History:
     def __init__(self, owner):
         self.owner = owner
 
@@ -13,7 +13,7 @@ class HasHistory:
         self.owner.world.history.write_self(owner, verb, text)
 
 
-class CanThink:
+class Think:
     def __init__(self, owner):
         self.owner = owner
         self.confused = False
@@ -26,7 +26,7 @@ class CanThink:
             self.owner.has_history.write(text, self.owner.color)
 
 
-class CanSee:
+class See:
     def __init__(self, owner):
         self.owner = owner
         self.blind = False
@@ -39,7 +39,7 @@ class CanSee:
             self.owner.has_history.write_self(self.owner, "see", text)
 
 
-class CanHear:
+class Hear:
     def __init__(self, owner):
         self.owner = owner
         self.deaf = False
@@ -52,7 +52,7 @@ class CanHear:
             self.owner.has_history.write_self(self.owner, "hears", text)
 
 
-class CanTalk:
+class Talk:
     def __init__(self, owner):
         self.owner = owner
         self.mute = False
@@ -69,10 +69,9 @@ class CanTalk:
             self.owner.has_history.write_self(self.owner, texts.im_muted)
 
 
-class CanFeel:
+class Feel:
     def __init__(self, owner):
         self.owner = owner
-        self.dead = False
 
     def feels(self, feeling):
-        self.owner.has_history.write_self(self.owner, "feel", feeling)
+        self.owner.history.write_self(self.owner, "feel", feeling)

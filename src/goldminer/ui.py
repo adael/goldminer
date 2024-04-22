@@ -61,5 +61,5 @@ class SelectBox:
             self.up_item()
         elif action.is_down:
             self.down_item()
-        elif action.is_button_1 or action.is_select:
+        elif action.is_button_a or action.is_select:
             self.select_focused_item()

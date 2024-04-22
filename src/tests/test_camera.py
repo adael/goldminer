@@ -1,5 +1,6 @@
 import unittest
 from goldminer.camera import Camera
+from goldminer.geom import Vector
 
 
 class TestCamera(unittest.TestCase):
@@ -20,7 +21,7 @@ class TestCamera(unittest.TestCase):
         self.assertEqual(self.camera.offset_y, 200)
 
     def test_update(self):
-        self.camera.update(400, 300)
+        self.camera.update(Vector(400, 300))
         self.assertEqual(self.camera.rect.x, 0)
         self.assertEqual(self.camera.rect.y, 0)
 

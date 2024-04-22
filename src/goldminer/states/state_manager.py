@@ -1,4 +1,3 @@
-from typing import List, Dict
 import time
 from bearlibterminal import terminal  # type: ignore
 from goldminer import settings
@@ -10,8 +9,8 @@ from goldminer.states.game_state import GameState
 class StateManager:
     def __init__(self):
         self.running = True
-        self.states: Dict[str, GameState] = {}
-        self.ordered_states: List[str] = []
+        self.states = {}
+        self.ordered_states = []
         self.current_state = None
 
     def add(self, name: str, state: GameState):
@@ -77,7 +76,15 @@ class StateManager:
 
             if terminal.has_input():
                 key = terminal.read()
-                state.handle_input(self.convert_to_action(key))
+                if key == terminal.TK_RESIZED:
+                    settings.resized(
+                        terminal.state(terminal.TK_WIDTH),
+                        terminal.state(terminal.TK_HEIGHT)
+                    )
+                elif key == terminal.TK_CLOSE:
+                    self.end_game()
+                else:
+                    state.handle_input(GamePadAction(key))
 
             time.sleep(1 / settings.FPS)
             ticks += 1
@@ -85,12 +92,4 @@ class StateManager:
     def manual_loop(self, state: GameState):
         state.logic()
         state.render()
-        state.handle_input(self.convert_to_action(terminal.read()))
-
-    def convert_to_action(self, key) -> GamePadAction:
-        if key == terminal.TK_RESIZED:
-            settings.update()
-        elif key == terminal.TK_CLOSE:
-            self.end_game()
-
-        return GamePadAction(key)
+        state.handle_input(GamePadAction(terminal.read()))

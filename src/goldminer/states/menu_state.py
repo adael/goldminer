@@ -9,21 +9,9 @@ from goldminer.states.playing_state import PlayingState
 
 
 class MenuState(GameState):
-    def handle_input(self, action: GamePadAction):
-        if action.is_back:
-            if self.can_continue():
-                self.show_game()
-            else:
-                self.manager.end_game()
-        else:
-            self.select_box.handle_input(action)
 
-        self.check_selected_item()
-
-    def enter(self):
-        if not audio.playing:
-            audio.play_music()
-
+    def __init__(self):
+        super().__init__()
         self.select_box = SelectBox(
             [
                 SelectItem("Continue", active=self.can_continue()),
@@ -33,6 +21,19 @@ class MenuState(GameState):
                 SelectItem("Quit Game"),
             ]
         )
+
+    def handle_input(self, action: GamePadAction):
+        if action.is_back:
+            if self.manager.has("playing"):
+                self.show_game()
+        else:
+            self.select_box.handle_input(action)
+
+        self.check_selected_item()
+
+    def enter(self):
+        if not audio.playing:
+            audio.play_music()
 
         self.select_box.items[0].active = self.can_continue()
         # self.select_box.items[1].active = not self.manager.can_continue()
@@ -47,7 +48,7 @@ class MenuState(GameState):
         if self.select_box.is_selected():
             item = self.select_box.item_selected()
             if item.label == "Continue":
-                self.manager.load_previous_game()
+                self.load_previous_game()
                 self.show_game()
             elif item.label == "New Game":
                 self.start_new_game()

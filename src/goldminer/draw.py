@@ -1,5 +1,4 @@
 """Draw functions for the game."""
-
 from typing import List, Tuple
 from math import ceil
 from dataclasses import dataclass
@@ -9,7 +8,8 @@ from goldminer.inventory import Inventory
 from goldminer.history import History
 from goldminer.geom import Rect
 from goldminer.items import Item
-from goldminer.tiles import Tile
+from goldminer.tiles.tile import Tile
+from goldminer.tiles.tileset import Tileset
 from goldminer.util import chunks
 from goldminer.camera import Camera
 from goldminer.colors import ColorPalette
@@ -182,7 +182,7 @@ def draw_game_layout():
 def draw_world(world):
     terminal.clear()
     draw_game_layout()
-    draw_world_map(world.camera, world.world_map)
+    draw_world_map(world.camera, world.tileset)
     draw_world_actors(world.camera, world.actors)
     draw_world_player(world.camera, world.player)
     draw_actor_stats(world.player)
@@ -191,14 +191,16 @@ def draw_world(world):
     terminal.refresh()
 
 
-def draw_world_map(camera, world_map):
+def draw_world_map(camera: Camera, tileset: Tileset):
     for x, y in settings.MAP_RECT:
         px, py = camera.camera_to_map(x, y)
-        if world_map.inside_map(px, py):
-            draw_tile(world_map.tile(px, py), x, y)
+        if tileset.is_inside(px, py):
+            tile = tileset.get_tile(px, py)
+            if tile.is_explored():
+                draw_tile(tile, x, y)
 
 
-def draw_world_actors(camera, actors):
+def draw_world_actors(camera: Camera, actors):
     for actor in actors:
         x, y = camera.map_to_camera(actor.x, actor.y)
         draw_actor(actor, x, y)
@@ -217,10 +219,8 @@ def draw_world_player(camera: Camera, player):
 
 
 def draw_tile(tile: Tile, x, y):
-    if not tile.explored:
-        return
-
-    draw_char(x, y, tile.char, tile.color if tile.in_sight else colors.NOT_IN_SIGHT)
+    draw_char(x, y, tile.get_display_char(), tile.get_display_color()
+              if tile.is_in_sight() else colors.NOT_IN_SIGHT)
 
 
 def draw_actor(actor, x, y):
@@ -293,7 +293,8 @@ def draw_mini_inventory(inventory: Inventory, x: int, y: int, width: int):
     """
     It draws the in-game mini-inventory
     """
-    items = [f"[color={item.color}]{item.char} [/color]" for item in inventory.items]
+    items = [f"[color={item.color}]{
+        item.char} [/color]" for item in inventory.items]
 
     while len(items) < inventory.capacity:
         items.append("[color=#404040]- [/color]")
@@ -356,13 +357,15 @@ def draw_inventory_window(inventory: Inventory, selected_index):
         msg = texts.pick(texts.inventory_is_empty)
 
         terminal.print_(
-            px, py, f"[bbox={inner_width}][color={colors.INVENTORY_TEXT_COLOR}]{msg}"
+            px, py, f"[bbox={inner_width}][color={
+                colors.INVENTORY_TEXT_COLOR}]{msg}"
         )
         py = py + 2
         terminal.print_(
             px,
             py,
-            f"[bbox={inner_width}][color={colors.PRESS_BACK_COLOR}]<< {texts.press_back}",
+            f"[bbox={inner_width}][color={colors.PRESS_BACK_COLOR}]<< {
+                texts.press_back}",
         )
     else:
         draw_inventory_state_items(inventory.items, selected_index)

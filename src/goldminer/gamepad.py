@@ -2,33 +2,6 @@ from enum import Enum
 from bearlibterminal import terminal  # type: ignore
 
 
-def key_to_action(key):
-    if key in (terminal.TK_UP, terminal.TK_KP_8):
-        return GamePad.UP
-    elif key in (terminal.TK_DOWN, terminal.TK_KP_2):
-        return GamePad.DOWN
-    elif key in (terminal.TK_LEFT, terminal.TK_KP_4):
-        return GamePad.LEFT
-    elif key in (terminal.TK_RIGHT, terminal.TK_KP_6):
-        return GamePad.RIGHT
-    elif key == terminal.TK_A:
-        return GamePad.BUTTON_1
-    elif key in (terminal.TK_S,):
-        return GamePad.BUTTON_2
-    elif key in (terminal.TK_D,):
-        return GamePad.BUTTON_3
-    elif key in (terminal.TK_Z,):
-        return GamePad.BUTTON_4
-    elif key in (terminal.TK_X,):
-        return GamePad.LEFT_TRIGGER
-    elif key in (terminal.TK_C,):
-        return GamePad.RIGHT_TRIGGER
-    elif key in (terminal.TK_ENTER, terminal.TK_KP_ENTER):
-        return GamePad.SELECT
-    elif key in (terminal.TK_ESCAPE,):
-        return GamePad.BACK
-
-
 class GamePad(Enum):
     SELECT = 1
     BACK = 2
@@ -36,12 +9,39 @@ class GamePad(Enum):
     DOWN = 4
     LEFT = 5
     RIGHT = 6
-    BUTTON_1 = 10
-    BUTTON_2 = 11
-    BUTTON_3 = 12
-    BUTTON_4 = 13
+    BUTTON_A = 10
+    BUTTON_B = 11
+    BUTTON_X = 12
+    BUTTON_Z = 13
     LEFT_TRIGGER = 14
     RIGHT_TRIGGER = 15
+
+
+def key_to_action(key):
+    if key  == terminal.TK_UP or key == terminal.TK_KP_8:
+        return GamePad.UP
+    elif key == terminal.TK_DOWN or key == terminal.TK_KP_2:
+        return GamePad.DOWN
+    elif key == terminal.TK_LEFT or key == terminal.TK_KP_4:
+        return GamePad.LEFT
+    elif key == terminal.TK_RIGHT or key == terminal.TK_KP_6:
+        return GamePad.RIGHT
+    elif key == terminal.TK_A:
+        return GamePad.BUTTON_A
+    elif key == terminal.TK_S:
+        return GamePad.BUTTON_B
+    elif key == terminal.TK_D:
+        return GamePad.BUTTON_X
+    elif key == terminal.TK_F:
+        return GamePad.BUTTON_Z
+    elif key == terminal.TK_Q:
+        return GamePad.LEFT_TRIGGER
+    elif key == terminal.TK_E:
+        return GamePad.RIGHT_TRIGGER
+    elif key == terminal.TK_ENTER or key == terminal.TK_KP_ENTER:
+        return GamePad.SELECT
+    elif key == terminal.TK_ESCAPE:
+        return GamePad.BACK
 
 
 class GamePadAction:
@@ -54,10 +54,10 @@ class GamePadAction:
         self.is_down = self.action == GamePad.DOWN
         self.is_left = self.action == GamePad.LEFT
         self.is_right = self.action == GamePad.RIGHT
-        self.is_button_1 = self.action == GamePad.BUTTON_1
-        self.is_button_2 = self.action == GamePad.BUTTON_2
-        self.is_button_3 = self.action == GamePad.BUTTON_3
-        self.is_button_4 = self.action == GamePad.BUTTON_4
+        self.is_button_a = self.action == GamePad.BUTTON_A
+        self.is_button_b = self.action == GamePad.BUTTON_B
+        self.is_button_x = self.action == GamePad.BUTTON_X
+        self.is_button_z = self.action == GamePad.BUTTON_Z
         self.is_left_trigger = self.action == GamePad.LEFT_TRIGGER
         self.is_right_trigger = self.action == GamePad.RIGHT_TRIGGER
         self.is_movement = self.action in (

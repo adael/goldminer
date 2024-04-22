@@ -1,13 +1,13 @@
 import random
 from goldminer import settings, geom, texts, audio
 from goldminer.camera import Camera
-from goldminer.geom import Orientation, Position
+from goldminer.geom import Orientation, Vector
 from goldminer.items import Item
-from goldminer.tiles import Tile, Door
+from goldminer.tiles.tile import Tile
+from goldminer.tiles.door import Door
 from goldminer.actor import Actor
-from goldminer.worldmap import WorldMap
+from goldminer.tiles.tileset import Tileset
 from goldminer.history import History
-from goldminer.worldgenerator import create_house
 
 
 class Worlds:
@@ -28,34 +28,41 @@ class Worlds:
 
 worlds = Worlds()
 
+class House:
+    def __init__(self, tileset: Tileset):
+        pass
+
 
 class World:
-    def __init__(self, world_map: WorldMap, player: Actor, seed: int):
-        self.world_map: WorldMap = world_map
+    def __init__(self, tileset: Tileset):
+        self.tileset: Tileset = tileset
         self.actors: list[Actor] = []
-        self.player: Actor = player
-        self.player.set_world(self)
-        self.seed = seed
+        self.player: Actor | None = None
         self.history = History()
+        self.houses = Dict[str, House] = {}
 
         self.camera = Camera(
             width=settings.MAP_RECT.w,
             height=settings.MAP_RECT.h,
-            map_width=self.world_map.width,
-            map_height=self.world_map.height,
+            map_width=self.tileset.width,
+            map_height=self.tileset.height,
         )
         self.camera.set_offset(settings.MAP_RECT.x, settings.MAP_RECT.y)
-        self.camera.update(self.player.position.x, self.player.position.y)
         self.stored_player_position = None
 
-    def inside_map(self, x, y):
-        return self.world_map.inside_map(x, y)
+    def is_inside(self, x, y):
+        return self.tileset.is_inside(x, y)
 
-    def tile(self, x, y) -> Tile:
-        return self.world_map.tile(x, y)
+    def get_tile(self, x, y) -> Tile:
+        return self.tileset.get_tile(x, y)
 
     def set_tile(self, x, y, tile):
-        self.world_map.set_tile(x, y, tile)
+        self.tileset.set_tile(x, y, tile)
+
+    def add_player(self, player):
+        self.player = player
+        self.camera.update(self.player.position)
+        self.stored_player_position = self.player.position.clone()
 
     def add(self, actor):
         actor.set_world(self)
@@ -63,7 +70,7 @@ class World:
         return actor
 
     def is_walkable(self, x, y):
-        return self.world_map.is_walkable(x, y)
+        return self.tileset.is_walkable(x, y)
 
     def actor_move(self, actor, x, y):
         (dx, dy) = actor.x + x, actor.y + y
@@ -86,7 +93,7 @@ class World:
             # self.compute_fov()
             return
 
-        tile = self.tile(dx, dy)
+        tile = self.get_tile(dx, dy)
         if tile.door:
             if tile.door.opened:
                 if tile.door.leave:
@@ -149,25 +156,36 @@ class World:
         if self.player.resting:
             self.player.can_think.thinks("Zzz ...")
             self.player.restore()
-        self.camera.update(self.player.position.x, self.player.position.y)
+        self.camera.update(self.player.position)
 
     def enter_room(self, x, y):
         self.stored_player_position = self.player.position
+
+        if not self.house_created(x, y):
+            self.create_house(x, y)
+
+        self.enter_house(x, y)
+
+    def house_created(self, x, y):
+        hseed = f"room_{x}x{y}"
+        return hseed in self.houses
+
+    def create_house(self, x, y):
         door_orientation = geom.create_orientation(
             self.player.position.x, self.player.position.y, x, y
         )
 
         print(f"Door orientation: {door_orientation.x}, {door_orientation.y}")
-
-        hseed = f"room_{x}x{y}_{self.seed}"
+        hseed = f"roomHouse_{x}x{y}"
         (house, door_x, door_y) = create_house(
             hseed, door_orientation.x, door_orientation.y
         )
 
-        self.player.position = Position(
+    def enter_house(self, door, house):
+        self.player.position = Vector(
             door_x - door_orientation.x, door_y - door_orientation.y
         )
-        new_world = World(house, self.player, hseed)
+        new_world = World(house)
         worlds.enter(new_world)
 
     def leave_room(self):
@@ -179,10 +197,10 @@ class World:
     def compute_fov(self):
         positions = geom.positions_in_radius(self.player.position.x, self.player.position.y, 6)
         for x, y in positions:
-            if self.world_map.inside_map(x, y):
-                tile = self.tile(x, y)
+            if self.tileset.is_inside(x, y):
+                tile : Tile = self.get_tile(x, y)
                 dist = self.player.distance(x, y)
-                tile.in_sight = dist < 4
+                tile.set_in_sight(dist < 4)
 
-    def place_item(self, position: Position, item: Item):
+    def place_item(self, position: Vector, item: Item):
         self.tile(position.x, position.y).place_item(item)

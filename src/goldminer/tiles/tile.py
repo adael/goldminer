@@ -1,4 +1,3 @@
-from goldminer import colors
 from goldminer.exceptions import TileBlockedException
 
 
@@ -14,14 +13,13 @@ class Tile:
         self._in_sight = False
         self.explored = False
 
-    @property
-    def blocked(self):
-        return bool(
-            not self.walkable or self.resource or self.door or self.chest or self.item
-        )
+    def is_explored(self) -> bool:
+        return self.explored
 
-    @property
-    def color(self):
+    def is_blocked(self) -> bool:
+        return not self.walkable or self.resource or self.door or self.chest or self.item
+
+    def get_display_color(self):
         if self.resource:
             return self.resource.color
         elif self.door:
@@ -33,8 +31,7 @@ class Tile:
         else:
             return self._color
 
-    @property
-    def char(self):
+    def get_display_char(self):
         if self.resource:
             return self.resource.char
         elif self.door:
@@ -46,15 +43,13 @@ class Tile:
         else:
             return self._char
 
-    @property
-    def in_sight(self):
+    def is_in_sight(self) -> bool:
         return self._in_sight
 
-    @in_sight.setter
-    def in_sight(self, value: bool):
-        if value:
-            self.explored = value
+    def set_in_sight(self, value: bool):
         self._in_sight = value
+        if value:
+            self.explored = True
 
     def is_walkable(self):
         if self.door and self.door.closed:
@@ -66,31 +61,10 @@ class Tile:
         return self.walkable
 
     def place_item(self, item):
-        if self.blocked:
+        if self.is_blocked():
             raise TileBlockedException
         self.item = item
 
     def modify(self, char, color):
         self._char = char
         self._color = color
-
-
-class Door:
-    def __init__(self, color=colors.DOORS, closed=True, leave=False):
-        self.color = color
-        self.closed = closed
-        self.leave = leave
-
-    @property
-    def char(self):
-        return "+" if self.closed else "/"
-
-    @property
-    def opened(self):
-        return not self.closed
-
-    def open(self):
-        self.closed = False
-
-    def close(self):
-        self.closed = True

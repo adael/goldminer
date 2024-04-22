@@ -1,12 +1,17 @@
-select: ENTER
-back
-up
-down
-left
-right
-a
-b
-x
-z
-lb
-rb
+
+[Keyboard]
+ENTER                   : SELECT
+ESC                     : BACK
+UP or KEYPAD UP         : UP
+DOWN or KEYPAD DOWN     : DOWN
+LEFT or KEYPAD LEFT     : LEFT
+RIGHT or KEYPAD RIGHT   : RIGHT
+Keyboard.A              : BUTTON A
+Keyboard.S              : BUTTON B
+Keyboard.D              : BUTTON X
+Keyboard.F              : BUTTON Z
+Keyboard.Q              : LEFT TRIGGER
+Keyboard.E              : RIGHT TRIGGER
+
+[Gamepad]
+

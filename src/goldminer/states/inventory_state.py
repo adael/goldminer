@@ -23,11 +23,11 @@ class InventoryState(GameState):
             self.up()
         elif action.is_down:
             self.down()
-        elif action.is_button_1:
+        elif action.is_button_a:
             item = self.selected_item
             if item:
                 self.manager.add("view_item", ViewItemState(self.inventory, self.selected_item))
-        elif action.is_button_2:
+        elif action.is_button_b:
             pass
 
     def up(self):

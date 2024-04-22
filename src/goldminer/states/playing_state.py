@@ -6,8 +6,8 @@ from goldminer.gamepad import GamePadAction
 from goldminer.states.inventory_state import InventoryState
 from goldminer.states.game_state import GameState
 from goldminer.world import World
-from goldminer.worldgenerator import WorldGenerator
-from goldminer.worldmap import WorldMap
+from goldminer.generators import WorldGenerator
+from goldminer.tiles.tileset import Tileset
 from goldminer.actor import create_player
 
 
@@ -37,7 +37,7 @@ class PlayingState(GameState):
             elif action.is_movement:
                 (x, y) = action.movement
                 self.world.player_move(x, y)
-            elif action.is_button_1:
+            elif action.is_button_a:
                 self.world.player_primary_action()
 
     def logic(self):
@@ -57,13 +57,13 @@ class PlayingState(GameState):
             self.world.restore_player_position()
 
     def create_world(self):
-        seed = 1234
-        world_map = WorldMap(
-            settings.DEFAULT_WORLD_WIDTH, settings.DEFAULT_WORLD_HEIGHT
+        world_map = Tileset(
+            settings.DEFAULT_WORLD_WIDTH,
+            settings.DEFAULT_WORLD_HEIGHT
         )
-        world_generator = WorldGenerator(world_map, seed)
+        world_generator = WorldGenerator(world_map)
         world_generator.generate_complete_world()
         player = create_player()
-        world = World(world_map, player, seed)
+        world = World(world_map, player)
         player.can_think.thinks(texts.im_back)
         return world

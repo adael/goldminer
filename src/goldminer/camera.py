@@ -1,4 +1,5 @@
 from goldminer.geom import Rect
+from goldminer.geom import Vector
 
 
 class Camera:
@@ -19,10 +20,10 @@ class Camera:
         self.offset_x = x
         self.offset_y = y
 
-    def update(self, tx, ty):
+    def update(self, position: Vector):
         # coordinates so that the target is at the center of the screen
-        x = int(tx - self.rect.w / 2)
-        y = int(ty - self.rect.h / 2)
+        x = int(position.x - self.rect.w / 2)
+        y = int(position.y - self.rect.h / 2)
 
         # make sure the camera doesn't see outside the map
         x = max(0, min(self.map_width - self.rect.width + 1, x))

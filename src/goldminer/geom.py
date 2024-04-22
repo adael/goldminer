@@ -8,35 +8,59 @@ class Orientation:
         self.y = y
 
 
-class Position:
+class Vector:
     def __init__(self, x=0, y=0):
         self.x = x
         self.y = y
 
-    def set(self, x, y):
+    def set(self, x, y) -> None:
         self.x = x
         self.y = y
 
-    def add(self, x, y):
+    def add(self, x, y) -> None:
         self.x += x
         self.y += y
 
-    def distance_to(self, other: "Position"):
-        return self.distance(other.x, other.y)
+    def subtract(self, other) -> None:
+        self.x -= other.x
+        self.y -= other.y
+
+    def multiply(self, scalar) -> None:
+        self.x *= scalar
+        self.y *= scalar
+
+    def divide(self, scalar) -> None:
+        self.x /= scalar
+        self.y /= scalar
+
+    def magnitude(self) -> float:
+        return math.sqrt(self.x ** 2 + self.y ** 2)
+
+    def normalize(self) -> None:
+        mag = self.magnitude()
+        if mag == 0:
+            self.x = 0
+            self.y = 0
+        else:
+            self.divide(mag)
+
+    def dot(self, other):
+        return self.x * other.x + self.y * other.y
+
+    def distance_to(self, other: 'Vector'):
+        return math.hypot(other.x - self.x, other.y - self.y)
 
     def distance(self, x: int, y: int):
         return math.hypot(x - self.x, y - self.y)
 
+    def clone(self) -> 'Vector':
+        return Vector(self.x, self.y)
+
+    def __str__(self):
+        return f"<Vector({self.x}, {self.y})>"
+
 
 class Rect:
-    @classmethod
-    def from_points(cls, x1: int, y1: int, x2: int, y2: int):
-        return cls(x1, y1, x2 - x1, y2 - y1)
-
-    @classmethod
-    def from_rect(cls, other: "Rect"):
-        return cls(other.x, other.y, other.w, other.h)
-
     def __init__(self, x: int = 0, y: int = 0, w: int = 0, h: int = 0):
         self.x = x
         self.y = y
@@ -49,11 +73,40 @@ class Rect:
                 yield x, y
 
     def __str__(self):
-        return f"<Rect {self.x},{self.y} {self.w}x{self.h}>"
+        return f"<Rect({self.x}, {self.y} {self.w}, {self.h})>"
 
     def set(self, x, y, w, h):
-        self.set_position(x, y)
-        self.set_size(w, h)
+        self.x = x
+        self.y = y
+        self.w = w
+        self.h = h
+
+    def expand_by(self, n: int):
+        """
+        Expands the rectangle by "n" points
+        :param n: int
+        """
+        self.x -= n
+        self.y -= n
+        self.w += n
+        self.h += n
+
+    def area(self):
+        return self.w * self.h
+
+    def perimeter(self):
+        return 2 * (self.w + self.h)
+
+    def contains(self, x:int, y:int):
+        return self.x <= x <= self.x + self.w and self.y <= y <= self.y + self.h
+
+    def overlaps(self, other: 'Rect'):
+        return (
+            self.right > other.left
+            and self.left < other.right
+            and self.top < other.bottom
+            and self.bottom > other.top
+        )
 
     def set_position(self, x, y):
         self.x = x
@@ -67,6 +120,9 @@ class Rect:
         tmp = self.w
         self.w = self.h
         self.h = tmp
+
+    def clone(self):
+        return Rect(self.x, self.y, self.w, self.h)
 
     @property
     def position(self):
@@ -111,33 +167,6 @@ class Rect:
     @property
     def values(self):
         return self.x, self.y, self.w, self.h
-
-    def contains(self, x, y):
-        return self.x <= x <= self.right and self.y <= y <= self.bottom
-
-    def overlaps(self, other):
-        return (
-            self.right > other.left
-            and self.left < other.right
-            and self.top < other.bottom
-            and self.bottom > other.top
-        )
-
-    def top_left(self):
-        return self.left, self.top
-
-    def bottom_right(self):
-        return self.right, self.bottom
-
-    def expand_by(self, n: int):
-        """
-        Expands the rectangle by "n" points
-        :param n: int
-        """
-        self.x -= n
-        self.y -= n
-        self.w += n
-        self.h += n
 
 
 def create_orientation(from_x, from_y, to_x, to_y) -> Orientation:

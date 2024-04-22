@@ -1,40 +1,14 @@
 import math
 import copy
 import random
-
-from goldminer.tiles import Door, Tile
-from goldminer.worldmap import WorldMap
+from goldminer.tiles.door import Door
+from goldminer.tiles.tile import Tile
+from goldminer.tiles.tileset import Tileset
 from goldminer import colors, items
 from goldminer.geom import Direction, Rect
 from goldminer.items import Resource
 
 # house_density = 18
-
-random.seed(1234)
-
-
-def create_house(seed, dox, doy):
-    rng = random.Random(seed)
-
-    width = rng.randint(7, 21)
-    height = rng.randint(7, 17)
-
-    dx, dy = 0, 0
-
-    if dox != 0:
-        dx = width - 1 if dox > 0 else 0
-        dy = random.choice(range(1, height - 1))
-    elif doy != 0:
-        dx = random.choice(range(1, width - 1))
-        dy = height - 1 if doy > 0 else 0
-
-    house = WorldMap(width, height)
-    gen = WorldGenerator(house, seed)
-    gen.make_floor()
-    gen.make_borders()
-    house.tile(dx, dy).door = Door(closed=False, leave=True)
-
-    return house, dx, dy
 
 
 def degrees_to_cross_xy(degrees):
@@ -62,10 +36,37 @@ def create_floor_tile():
     return tile
 
 
+class HouseGenerator:
+    """Genera una casa"""
+    def __init__(self, tileset: Tileset):
+        self.rng = random.Random()
+        self.tileset = tileset
+
+    def generate(self, dox, doy):
+        width = self.rng.randint(7, 21)
+        height = self.rng.randint(7, 17)
+        dx, dy = 0, 0
+
+        if dox != 0:
+            dx = width - 1 if dox > 0 else 0
+            dy = random.choice(range(1, height - 1))
+        elif doy != 0:
+            dx = random.choice(range(1, width - 1))
+            dy = height - 1 if doy > 0 else 0
+
+        gen = WorldGenerator(self.tileset)
+        gen.make_floor()
+        gen.make_borders()
+        self.tileset.get_tile(dx, dy).door = Door(closed=False, leave=True)
+
+
 class WorldGenerator:
-    def __init__(self, world_map, seed):
-        self.rng = random.Random(seed)
-        self.world_map = world_map
+    def __init__(self, tileset: Tileset):
+        self.rng = random.Random()
+        self.tileset = tileset
+
+    def seed(self, seed):
+        self.rng.seed(seed)
 
     def generate_complete_world(self):
         self.make_floor()
@@ -78,35 +79,35 @@ class WorldGenerator:
         self.put_trees()
 
     def random_position(self):
-        return self.rng.randint(0, self.world_map.width), self.rng.randint(
-            0, self.world_map.height
+        return self.rng.randint(0, self.tileset.width), self.rng.randint(
+            0, self.tileset.height
         )
 
     def make_floor(self):
-        self.world_map.tiles = create_floor_tiles(
-            self.world_map.width, self.world_map.height
+        self.tileset.tiles = create_floor_tiles(
+            self.tileset.width, self.tileset.height
         )
 
     def make_borders(self):
-        for y in range(self.world_map.height):
+        for y in range(self.tileset.height):
             self.make_wall(0, y)
-            self.make_wall(self.world_map.width - 1, y)
+            self.make_wall(self.tileset.width - 1, y)
 
-        for x in range(self.world_map.width):
+        for x in range(self.tileset.width):
             self.make_wall(x, 0)
-            self.make_wall(x, self.world_map.height - 1)
+            self.make_wall(x, self.tileset.height - 1)
 
     def create_houses(self, amount):
         for _ in range(amount):
             x, y = self.random_position()
             area = Rect(x - 1, y - 1, 3, 3)
-            if area_is_clear(self.world_map, area):
+            if self.tileset.area_is_clear(area):
                 dx, dy = random_four_orientation(self.rng)
                 self.create_house(area, dx, dy)
 
     def create_house(self, area, dx, dy):
         self.make_walls(area)
-        self.world_map.tile(area.x + dx + 1, area.y + +dy + 1).door = Door()
+        self.tileset.tile(area.x + dx + 1, area.y + +dy + 1).door = Door()
 
     def make_walls(self, locations):
         for x, y in locations:
@@ -115,7 +116,7 @@ class WorldGenerator:
     def make_wall(self, x, y, color=None):
         if color is None:
             color = colors.WALL_COLOR
-        tile = self.world_map.tile(x, y)
+        tile = self.tileset.tile(x, y)
         tile.walkable = False
         tile.explored = True
         tile.modify("#", color)
@@ -143,27 +144,27 @@ class WorldGenerator:
 
     def put_resources(self):
         for x, y in self.random_tile_groups():
-            tile = self.world_map.tile(x, y)
+            tile = self.tileset.tile(x, y)
             if tile.walkable and not tile.resource:
                 tile.resource = self.make_stone()
 
     def put_trees(self):
         for coord in self.random_tile_groups(10, 10):
             x, y = coord
-            tile = self.world_map.tile(x, y)
+            tile = self.tileset.tile(x, y)
             if tile.walkable and not tile.resource:
                 tile.resource = self.make_tree()
 
     def random_tile_groups(self, max_groups=5, group_size=5):
         tile_coords = []
         for group in range(random.randint(0, max_groups)):
-            x = random.randint(0, self.world_map.width)
-            y = random.randint(0, self.world_map.height)
-            if self.world_map.inside_map(x, y):
+            x = random.randint(0, self.tileset.width)
+            y = random.randint(0, self.tileset.height)
+            if self.tileset.is_inside(x, y):
                 tile_coords.append((x, y))
             for z in range(random.randint(0, group_size)):
                 cx, cy = random_eight_orientation(self.rng, x, y)
-                if self.world_map.inside_map(cx, cy):
+                if self.tileset.is_inside(cx, cy):
                     tile_coords.append((cx, cy))
 
         return tile_coords
@@ -185,7 +186,7 @@ class WorldGenerator:
         else:
             area = Rect(x, y, num * (room_width + margin), room_height + margin)
 
-        spaces = self.world_map.find_empty_spaces(area.width, area.height)
+        spaces = self.tileset.find_empty_spaces(area.width, area.height)
         (x, y, w, h) = self.rng.choice(spaces)
 
         dx, dy = doors_direction.as_vector()

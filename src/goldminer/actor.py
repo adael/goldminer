@@ -1,38 +1,41 @@
 from goldminer.exceptions import TileBlockedException, OutOfBoundsException
-from goldminer.geom import Position, Orientation
+from goldminer.geom import Vector, Orientation
 from goldminer.fighter import Fighter
 from goldminer.inventory import Inventory
-from goldminer.traits import HasHistory, CanThink, CanSee, CanHear, CanTalk, CanFeel
+from goldminer.traits import History, Think, See, Hear, Talk, Feel
 from goldminer.items import Item
 
 
 class Actor:
 
-    def __init__(self, name: str, char: str, color: str, x: int = 0, y: int = 0):
+    def __init__(self, name: str, char: str):
         self.world = None
         self.name: str = name
         self.char: str = char
-        self.color: str = color
-        self.position = Position(x, y)
+        self.color: str = "#FFFFFF"
+        self.position = Vector(0, 0)
         self.orientation = Orientation(0, 0)
         self.fighter: Fighter | None = None
         self.inventory: Inventory | None = None
         self.resting: bool = False
-        self.has_history = HasHistory(self)
-        self.can_think = CanThink(self)
-        self.can_see = CanSee(self)
-        self.can_hear = CanHear(self)
-        self.can_talk = CanTalk(self)
-        self.can_feel = CanFeel(self)
+        self.has_history = History(self)
+        self.can_think = Think(self)
+        self.can_see = See(self)
+        self.can_hear = Hear(self)
+        self.can_talk = Talk(self)
+        self.can_feel = Feel(self)
 
     @property
     def dead(self):
         return self.can_feel and self.can_feel.dead
 
+    def set_position(self, x:int, y:int):
+        self.position.set(x, y)
+
     def set_world(self, world):
         self.world = world
 
-    def distance_to(self, other: Position):
+    def distance_to(self, other: Vector):
         return self.distance_to(other)
 
     def distance(self, x, y):
@@ -94,9 +97,9 @@ class Actor:
 
 
 def create_player():
-    player = Actor("Player", "@", "orange", 2, 2)
+    player = Actor("Player", "@")
+    player.color = "orange"
+    player.set_position(2, 2)
     player.fighter = Fighter(player)
     player.inventory = Inventory(player)
-    # player.waste(300)
-    # player.damage(7)
     return player

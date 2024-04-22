@@ -1,6 +1,6 @@
 from goldminer.geom import Rect
 
-FPS = 4
+FPS = 2
 
 MUSIC_ENABLED = True
 
@@ -24,7 +24,8 @@ GUI_RECT = Rect()
 STATUS_RECT = Rect()
 
 
-def update():
+def init():
+    SCREEN_RECT.set_size(INITIAL_SCREEN_WIDTH, INITIAL_SCREEN_HEIGHT)
     SCREEN_RECT.set_position(0, 0)
     MAP_WINDOW_RECT.set_position(0, 0)
     MAP_WINDOW_RECT.set_size(SCREEN_RECT.w - GUI_WIDTH, SCREEN_RECT.h - STATUS_HEIGHT)
@@ -40,3 +41,6 @@ def update():
     print(f"Map: {MAP_RECT}")
     print(f"Gui: {GUI_RECT}")
     print(f"Status: {STATUS_RECT}")
+
+def resized(width: int, height: int) -> None:
+    SCREEN_RECT.set_size(width, height)
